@@ -52,6 +52,20 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
 .sub-btn:disabled{color:#9cc6e6;border-color:#9cc6e6}
 .clear{margin-top:10px;width:100%;padding:8px;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--sub);font-size:13px;cursor:pointer}
 .status{font-size:12px;color:var(--sub);min-height:1em;margin-top:8px}
+.modal{position:fixed;inset:0;background:rgba(20,30,40,.72);display:none;z-index:50;padding:16px;overflow:auto}
+.modal.open{display:block}
+.modal-box{background:#fff;border-radius:12px;max-width:1100px;margin:0 auto;padding:14px 14px 16px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.modal-head h2{margin:0;font-size:17px}
+.modal-head .x{border:0;background:none;font-size:26px;color:var(--sub);cursor:pointer;line-height:1}
+.modal .note{font-size:12px;color:var(--sub);margin:0 0 10px}
+.final-wrap{overflow:auto;border:1px solid var(--line);border-radius:6px;background:#f3f5f8;margin-bottom:12px;max-height:70vh}
+.final-wrap img{display:block;width:100%;height:auto;cursor:zoom-in}
+.final-wrap.zoom img{width:260%;max-width:none;cursor:zoom-out}
+.final-page{font-size:12px;color:var(--sub);margin:0 0 4px}
+.modal-actions{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.modal-actions .print,.modal-actions .sub-btn{margin-top:0}
+@media print{.modal{display:none !important}}
 .preview .page-frame{position:relative;width:100%;aspect-ratio:297/210;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);margin-bottom:16px}
 .preview .page{position:absolute;left:0;top:0;transform-origin:0 0}
 .empty{padding:40px 10px;text-align:center;color:var(--sub);font-size:14px}
@@ -101,6 +115,7 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
       <label>1枚の用紙に並べる数
         <select id="per"><option>2</option><option>3</option><option selected>4</option><option>5</option></select> 枚
       </label>
+      <p class="hint" style="margin:-4px 0 0">標準は<b>4枚</b>です（A4横1枚に4枚並べて、用紙を節約）。</p>
       <label><input type="checkbox" id="trim" checked> 写真のまわりの白い余白を自動で削除</label>
       <div class="color-row"><span class="cap">枠の色</span><div class="swatches" id="frameSw"></div></div>
       <div class="color-row"><span class="cap">地色（札の内側）</span><div class="swatches" id="bgSw"></div></div>
@@ -109,9 +124,9 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
       ・複数のときは1商品1枚。写真の高さをそろえて、文字の位置を横一列にします。<br>
       ・写真はURLでも指定できます。ネットの商品画像を長押し（PCは右クリック）→「画像アドレスをコピー」して、各商品の「写真のURL」に貼り付けてください。<br>
       ・PCでは画像そのものをコピーして、この画面に貼り付け（Ctrl+V）もできます。</p>
-    <button class="print" id="pdfBtn">PDFを作る（A4横・固定）</button>
+    <button class="print" id="pdfBtn">PDFを作る（完成イメージを確認）</button>
     <button class="sub-btn" id="printBtn">このまま印刷（A4横・固定）</button>
-    <p class="hint">・PDFはA4横の用紙サイズで固定して作ります。開いて印刷するだけで、向きや用紙の選び直しはいりません（倍率は「実際のサイズ」「100%」のまま）。<br>
+    <p class="hint">・「PDFを作る」を押すと完成イメージが出ます。確認して「このPDFを保存」。PDFはA4横の用紙サイズで固定なので、開いて印刷するだけで向きや用紙の選び直しはいりません（倍率は「実際のサイズ」「100%」のまま）。<br>
       ・「このまま印刷」も用紙はA4横に固定です。</p>
     <button class="clear" id="clearBtn">入力をすべて消す</button>
     <div class="status" id="status"></div>
@@ -121,6 +136,17 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
     <h2 class="preview-head">プレビュー</h2>
     <div id="pages"><div class="empty">商品名を入れて写真を選ぶと、ここに仕上がりが表示されます。</div></div>
   </section>
+</div>
+<div class="modal" id="finalModal" role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h2 id="finalTitle">完成イメージ（PDFの中身）</h2><button class="x" id="finalClose" aria-label="閉じる">×</button></div>
+    <p class="note">この画像がそのままA4横のPDFになります。画像をタップすると拡大、もう一度タップで戻ります。</p>
+    <div id="finalPages"></div>
+    <div class="modal-actions">
+      <button class="print" id="finalSave">このPDFを保存</button>
+      <button class="sub-btn" id="finalBack">戻って直す</button>
+    </div>
+  </div>
 </div>
 <div id="measure"></div>
 
@@ -562,20 +588,62 @@ async function makePdf(){
     if(!lastPages) return;
     await document.fonts.load(`400 100px "Noto Sans JP"`, '✂線の位置で切り離してください（実寸100%で印刷）').catch(()=>{});
     const doc = new window.jspdf.jsPDF({orientation:'landscape', unit:'mm', format:'a4', compress:true});
+    const shots = [];
     for(let i=0; i<lastPages.length; i++){
       if(i > 0) doc.addPage('a4', 'landscape');
       const cv = await opsToCanvas(lastPages[i], 300);
-      doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, C.PAGE_W, C.PAGE_H, undefined, 'FAST');
+      const jpg = cv.toDataURL('image/jpeg', 0.92);
+      doc.addImage(jpg, 'JPEG', 0, 0, C.PAGE_W, C.PAGE_H, undefined, 'FAST');
+      shots.push(jpg);                         // 完成イメージ用（PDFに入れたものと同じ画像）
       cv.width = cv.height = 0;
     }
     const first = (state.items.find(x=> x.title) || {}).title || 'ダミー';
-    const name = `ダミー_${first.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30)}_A4横.pdf`;
-    doc.save(name);
-    setStatus('PDFを保存しました：' + name);
+    pending = {doc, name:`ダミー_${first.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30)}_A4横.pdf`};
+    showFinal(shots);
+    setStatus('');
   }catch(e){
     console.error(e); setStatus('PDFを作れませんでした。写真の枚数を減らすか、ページを再読み込みしてください。');
   }finally{ btn.disabled = false; }
 }
+
+// --- 完成イメージの確認 ---
+let pending = null;
+function showFinal(shots){
+  const box = document.getElementById('finalPages');
+  box.innerHTML = '';
+  shots.forEach((src, i)=>{
+    if(shots.length > 1){ const p = document.createElement('p'); p.className = 'final-page'; p.textContent = `${i+1}枚目 / ${shots.length}枚`; box.appendChild(p); }
+    const w = document.createElement('div'); w.className = 'final-wrap';
+    const im = document.createElement('img'); im.src = src; im.alt = `完成イメージ ${i+1}枚目`;
+    im.addEventListener('click', e=>{
+      const r = im.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      w.classList.toggle('zoom');
+      if(w.classList.contains('zoom')){   // タップした場所を中心に拡大
+        w.scrollLeft = fx * w.scrollWidth - w.clientWidth/2;
+        w.scrollTop = fy * w.scrollHeight - w.clientHeight/2;
+      }
+    });
+    w.appendChild(im); box.appendChild(w);
+  });
+  const m = document.getElementById('finalModal');
+  m.classList.add('open'); m.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+function closeFinal(){
+  document.getElementById('finalModal').classList.remove('open');
+  document.getElementById('finalPages').innerHTML = '';
+  document.body.style.overflow = '';
+}
+document.getElementById('finalSave').addEventListener('click', ()=>{
+  if(!pending) return;
+  pending.doc.save(pending.name);
+  setStatus('PDFを保存しました：' + pending.name);
+  pending = null; closeFinal();
+});
+document.getElementById('finalBack').addEventListener('click', ()=>{ pending = null; closeFinal(); });
+document.getElementById('finalClose').addEventListener('click', ()=>{ pending = null; closeFinal(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.getElementById('finalModal').classList.contains('open')){ pending = null; closeFinal(); } });
 
 // ===== プレビュー =====
 let renderTimer = null, renderSeq = 0;
