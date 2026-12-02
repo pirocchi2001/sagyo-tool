@@ -36,6 +36,15 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
 .opts{margin:14px 0 4px;display:grid;gap:10px;font-size:14px}
 .opts select{font-size:15px;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
 .opts label{display:flex;align-items:center;gap:8px}
+.color-row{display:grid;gap:6px}
+.color-row .cap{font-size:14px}
+.swatches{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;border:1px solid #c5ced8;cursor:pointer;padding:0}
+.sw.on{outline:3px solid var(--blue);outline-offset:2px}
+.swatches input[type=color]{width:38px;height:32px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff;cursor:pointer}
+.url-row{display:flex;gap:6px}
+.url-row input{margin-bottom:0}
+.url-row button{flex-shrink:0;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:7px;font-size:13px;font-weight:bold;padding:0 10px;cursor:pointer}
 .hint{font-size:12px;color:var(--sub);line-height:1.6;margin:8px 0 0}
 .print{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:17px;font-weight:bold;cursor:pointer}
 .print:disabled{background:#9cc6e6}
@@ -93,10 +102,13 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
         <select id="per"><option>2</option><option>3</option><option selected>4</option><option>5</option></select> 枚
       </label>
       <label><input type="checkbox" id="trim" checked> 写真のまわりの白い余白を自動で削除</label>
+      <div class="color-row"><span class="cap">枠の色</span><div class="swatches" id="frameSw"></div></div>
+      <div class="color-row"><span class="cap">地色（札の内側）</span><div class="swatches" id="bgSw"></div></div>
     </div>
     <p class="hint">・1商品だけのときは、同じ札を並べます（フック用2cmと穴の目安つき）。<br>
       ・複数のときは1商品1枚。写真の高さをそろえて、文字の位置を横一列にします。<br>
-      ・PCでは画像をコピーして、この画面に貼り付け（Ctrl+V）もできます。</p>
+      ・写真はURLでも指定できます。ネットの商品画像を長押し（PCは右クリック）→「画像アドレスをコピー」して、各商品の「写真のURL」に貼り付けてください。<br>
+      ・PCでは画像そのものをコピーして、この画面に貼り付け（Ctrl+V）もできます。</p>
     <button class="print" id="pdfBtn">PDFを作る（A4横・固定）</button>
     <button class="sub-btn" id="printBtn">このまま印刷（A4横・固定）</button>
     <p class="hint">・PDFはA4横の用紙サイズで固定して作ります。開いて印刷するだけで、向きや用紙の選び直しはいりません（倍率は「実際のサイズ」「100%」のまま）。<br>
@@ -126,12 +138,15 @@ const C = {
 const STORE = 'dummyJacket_v1';
 const MAX_SIDE = 2400;   // 取り込む写真の長辺（px）
 
-let state = {per:4, trim:true, items:[newItem()]};
-function newItem(){ return {title:'', sub:'', raw:null, img:null}; }
+const DEF_FRAME = '#DBECCC', DEF_BG = '#FFFFFF';
+const FRAME_PRESETS = [['#DBECCC','薄緑'],['#F6D5E0','薄ピンク'],['#D3E6F6','薄青'],['#FFF0B8','薄黄'],['#E4DAF2','薄紫'],['#E2E2E2','グレー'],['#DA2622','赤'],['#221917','黒']];
+const BG_PRESETS = [['#FFFFFF','白'],['#FFFBEA','クリーム'],['#FFF2F6','薄ピンク'],['#EFF6FD','薄青'],['#F1F8EC','薄緑'],['#F4F4F4','薄グレー']];
+let state = {per:4, trim:true, frame:DEF_FRAME, bg:DEF_BG, items:[newItem()]};
+function newItem(){ return {title:'', sub:'', url:'', raw:null, img:null}; }
 
 // ===== 保存・読み込み =====
 function save(){
-  const data = {per:state.per, trim:state.trim, items:state.items.map(x=>({title:x.title, sub:x.sub, raw:x.raw}))};
+  const data = {per:state.per, trim:state.trim, frame:state.frame, bg:state.bg, items:state.items.map(x=>({title:x.title, sub:x.sub, url:x.url, raw:x.raw}))};
   try{ localStorage.setItem(STORE, JSON.stringify(data)); setStatus(''); }
   catch(e){
     try{
@@ -145,7 +160,8 @@ async function load(){
     const d = JSON.parse(localStorage.getItem(STORE));
     if(!d) return;
     state.per = d.per || 4; state.trim = d.trim !== false;
-    state.items = (d.items && d.items.length ? d.items : [{}]).map(x=>({title:x.title||'', sub:x.sub||'', raw:x.raw||null, img:null}));
+    state.frame = d.frame || DEF_FRAME; state.bg = d.bg || DEF_BG;
+    state.items = (d.items && d.items.length ? d.items : [{}]).map(x=>({title:x.title||'', sub:x.sub||'', url:x.url||'', raw:x.raw||null, img:null}));
     for(const it of state.items) if(it.raw) it.img = await processImage(it.raw, state.trim);
   }catch(e){}
 }
@@ -196,16 +212,43 @@ async function processImage(raw, trim){
   out.getContext('2d').drawImage(cv, x0, y0, w, h, 0, 0, w, h);
   return {src: out.toDataURL('image/jpeg', 0.92), w, h};
 }
-async function setPhoto(idx, file){
+async function setPhoto(idx, file, fromUrl){
   if(!file || !/^image\//.test(file.type)) return;
   setStatus('写真を読み込んでいます…');
   try{
     const it = state.items[idx];
+    if(!fromUrl) it.url = '';
     it.raw = await fileToRaw(file);
     it.img = await processImage(it.raw, state.trim);
     setStatus('');
     save(); renderItems(); scheduleRender();
   }catch(e){ setStatus('この画像は読み込めませんでした。別の画像で試してください。'); }
+}
+// URLから画像を取り込む。直接読めないサイトは、無料の画像中継サービス（wsrv.nl）を通して読む
+async function fetchImageBlob(u){
+  try{
+    const r = await fetch(u, {mode:'cors'});
+    if(r.ok){ const b = await r.blob(); if(/^image\//.test(b.type)) return b; }
+  }catch(e){}
+  return null;
+}
+async function loadFromUrl(idx, url){
+  url = (url || '').trim();
+  const it = state.items[idx];
+  if(!it || !url) return;
+  if(!/^(https?:\/\/|data:image\/)/i.test(url)){ setStatus('URLは https:// から始まる画像のアドレスを貼り付けてください。'); return; }
+  if(it._loading === url) return;            // 同じURLを二重に読まない
+  it._loading = url;
+  setStatus('画像を読み込んでいます…');
+  let blob = await fetchImageBlob(url);
+  if(!blob && /^https?:/i.test(url)) blob = await fetchImageBlob('https://wsrv.nl/?url=' + encodeURIComponent(url));
+  it._loading = null;
+  if(!blob){
+    setStatus('画像を読み込めませんでした。ページのURLではなく、画像を長押し（PCは右クリック）→「画像アドレスをコピー」で取ったURLを貼り付けてください。');
+    return;
+  }
+  it.url = url;
+  await setPhoto(idx, blob, url);
 }
 
 // ===== 入力欄 =====
@@ -222,6 +265,7 @@ function renderItems(){
     const f = document.createElement('div'); f.className = 'fields';
     f.appendChild(field('商品名（いちばん上に大きく）', it.title, '例：チェキ用フィルム', v=>{ it.title = v; }));
     f.appendChild(field('シリーズ名・入数など', it.sub, '例：instax mini 10枚入', v=>{ it.sub = v; }));
+    f.appendChild(urlField(i, it));
     const del = document.createElement('button'); del.className = 'del'; del.title = '削除'; del.textContent = '×';
     del.addEventListener('click', ()=>{
       state.items.splice(i, 1);
@@ -236,6 +280,20 @@ function renderItems(){
     row.addEventListener('focusin', ()=>{ lastFocus = i; });
     box.appendChild(row);
   });
+}
+function urlField(i, it){
+  const w = document.createElement('div');
+  const l = document.createElement('label'); l.textContent = '写真のURL（貼り付け）';
+  const r = document.createElement('div'); r.className = 'url-row';
+  const inp = document.createElement('input'); inp.type = 'url'; inp.value = it.url || ''; inp.placeholder = 'https://…';
+  inp.setAttribute('inputmode', 'url'); inp.setAttribute('autocomplete', 'off');
+  const go = document.createElement('button'); go.type = 'button'; go.textContent = '読込';
+  const run = ()=>{ if(inp.value.trim() && inp.value.trim() !== it.url) loadFromUrl(i, inp.value); };
+  inp.addEventListener('paste', ()=> setTimeout(run, 0));
+  inp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); run(); } });
+  inp.addEventListener('change', run);
+  go.addEventListener('click', ()=> loadFromUrl(i, inp.value));
+  r.append(inp, go); w.append(l, r); return w;
 }
 function field(label, value, ph, onInput){
   const w = document.createElement('div');
@@ -313,7 +371,7 @@ async function layout(prods, per){
 }
 
 // ===== 札を組む（描く内容をいったん「部品リスト」にして、画面とPDFの両方で同じものを描く）=====
-function pageOps(onPage, L){
+function pageOps(onPage, L, col){
   const {PAGE_W, PAGE_H, MX, B, PAD} = C;
   const {MY, CH, CW, PW, TW, TTW} = L;
   const ops = [];
@@ -321,11 +379,11 @@ function pageOps(onPage, L){
   const text = (x, y, w, size, weight, color, s, align)=> ops.push({k:'text', x, y, w, size, weight, color, s, align:align||'center'});
   onPage.forEach((it, i)=>{
     const cx = MX + i*CW, px = cx + B + PAD;
-    rect(cx, MY, CW, CH, C.GREEN);
-    rect(cx+B, MY+B, CW-2*B, CH-2*B, '#FFFFFF');
+    rect(cx, MY, CW, CH, col.frame);
+    rect(cx+B, MY+B, CW-2*B, CH-2*B, col.bg);
     if(L.single) ops.push({k:'circle', x:cx + CW/2, y:MY + B + L.HOOK/2, d:6, lw:0.3, color:'#C8C8C8'});
-    text(cx + (CW-TTW)/2, MY + L.yTitle, TTW, L.T, 900, C.INK, it.title || '商品名');
-    if(it.sub) text(cx + (CW-TW)/2, MY + L.ySub, TW, L.S, 700, C.INK, it.sub);
+    text(cx + (CW-TTW)/2, MY + L.yTitle, TTW, L.T, 900, col.ink, it.title || '商品名');
+    if(it.sub) text(cx + (CW-TW)/2, MY + L.ySub, TW, L.S, 700, col.ink, it.sub);
     if(it.img){
       const s = Math.min(PW / it.img.w, L.PH / it.img.h);
       const w = it.img.w * s, h = it.img.h * s;
@@ -333,14 +391,14 @@ function pageOps(onPage, L){
     }else{
       ops.push({k:'ph', x:px, y:MY + L.yPhoto, w:PW, h:L.PH});
     }
-    text(cx + (CW-TW)/2, MY + L.yRed, TW, L.R, 900, C.RED, C.RED_TXT);
+    text(cx + (CW-TW)/2, MY + L.yRed, TW, L.R, 900, col.red, C.RED_TXT);
     rect(px, MY + L.yBand, PW, L.bandH, C.YELLOW);
     const bw = Math.max(...L.emB) * L.Y, bx = px + (PW - bw)/2;
     C.BAND.forEach((t, k)=> text(bx, MY + L.yBand + L.BPY + k*L.Y*L.BANDP, bw + 1, L.Y, 900, C.RED, t, 'left'));
     const nw = L.NW_EM * L.NS, nx = cx + (CW - nw)/2;
     C.NOTES.forEach((t, k)=>{
       const ind = k === 0 ? 0 : L.emHang * L.NS;   // ※の後ろに揃えるぶら下げ
-      text(nx + ind, MY + L.yNotes + k*L.NS*L.NOTEP, nw + 1, L.NS, 700, C.INK, t, 'left');
+      text(nx + ind, MY + L.yNotes + k*L.NS*L.NOTEP, nw + 1, L.NS, 700, col.ink, t, 'left');
     });
   });
   // 切り取りガイド：用紙余白のトンボ＋札の境目の点線
@@ -349,7 +407,7 @@ function pageOps(onPage, L){
     rect(x - 0.075, MY - 6.2, 0.15, 5, C.GUIDE);
     rect(x - 0.075, MY + CH + 1.2, 0.15, 5, C.GUIDE);
   });
-  xs.slice(1, -1).forEach(x=> ops.push({k:'dash', x, y:MY, h:CH, lw:0.1, color:'#B4BCAE'}));
+  xs.slice(1, -1).forEach(x=> ops.push({k:'dash', x, y:MY, h:CH, lw:0.1, color:'rgba(0,0,0,0.22)'}));
   [MY, MY + CH].forEach(y=>{
     rect(MX - 4.8, y - 0.075, 3.6, 0.15, C.GUIDE);
     rect(xs[xs.length-1] + 1.2, y - 0.075, 3.6, 0.15, C.GUIDE);
@@ -358,10 +416,20 @@ function pageOps(onPage, L){
     '✂ 線の位置で切り離してください（実寸100%で印刷）', 'right');
   return ops;
 }
+// 地色が暗いときは、商品名・注意書きの文字を白にする
+function luminance(hex){
+  const n = parseInt(hex.slice(1), 16), c = [(n>>16)&255, (n>>8)&255, n&255].map(v=>{ v/=255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); });
+  return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+}
+function colors(){
+  const dark = luminance(state.bg) < 0.25;
+  return {frame:state.frame, bg:state.bg, ink: dark ? '#FFFFFF' : C.INK, red: dark ? '#FF5A4E' : C.RED};
+}
 function buildPageOps(prods, per, L){
   const slots = L.single ? Array(per).fill(prods[0]) : prods;
+  const col = colors();
   const pages = [];
-  for(let p=0; p<slots.length; p+=per) pages.push(pageOps(slots.slice(p, p+per), L));
+  for(let p=0; p<slots.length; p+=per) pages.push(pageOps(slots.slice(p, p+per), L, col));
   return pages;
 }
 
@@ -560,17 +628,47 @@ document.getElementById('clearBtn').addEventListener('click', ()=>{
   if(!confirm('入力した商品と写真をすべて消しますか？')) return;
   state.items = [newItem()]; save(); renderItems(); scheduleRender();
 });
-// 画像の貼り付け（PC）
-document.addEventListener('paste', e=>{
-  const f = [...(e.clipboardData?.files || [])].find(x=> /^image\//.test(x.type));
-  if(!f) return;
-  e.preventDefault();
+// 色の選択
+function buildSwatches(boxId, presets, key){
+  const box = document.getElementById(boxId);
+  box.innerHTML = '';
+  presets.forEach(([hex, name])=>{
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.title = name;
+    b.style.background = hex; b.dataset.hex = hex;
+    b.addEventListener('click', ()=> setColor(key, hex));
+    box.appendChild(b);
+  });
+  const pick = document.createElement('input'); pick.type = 'color'; pick.title = 'ほかの色';
+  pick.addEventListener('input', ()=> setColor(key, pick.value.toUpperCase()));
+  box.appendChild(pick);
+  markSwatches(boxId, key);
+}
+function markSwatches(boxId, key){
+  const box = document.getElementById(boxId);
+  box.querySelectorAll('.sw').forEach(b=> b.classList.toggle('on', b.dataset.hex === state[key]));
+  box.querySelector('input[type=color]').value = state[key].toLowerCase();
+}
+function setColor(key, hex){
+  state[key] = hex; save();
+  markSwatches(key === 'frame' ? 'frameSw' : 'bgSw', key);
+  scheduleRender();
+}
+// 画像・画像URLの貼り付け（入力欄の外で貼り付けたとき）
+function targetIndex(){
   let i = state.items[lastFocus] ? lastFocus : 0;
   if(state.items[i].img){
     const empty = state.items.findIndex(x=> !x.img);
-    if(empty >= 0) i = empty; else { state.items.push(newItem()); i = state.items.length - 1; }
+    if(empty >= 0) i = empty; else { state.items.push(newItem()); renderItems(); i = state.items.length - 1; }
   }
-  setPhoto(i, f);
+  return i;
+}
+document.addEventListener('paste', e=>{
+  const f = [...(e.clipboardData?.files || [])].find(x=> /^image\//.test(x.type));
+  if(f){ e.preventDefault(); setPhoto(targetIndex(), f); return; }
+  const a = document.activeElement;
+  if(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+  const t = (e.clipboardData?.getData('text') || '').trim();
+  if(/^https?:\/\/\S+$/i.test(t)){ e.preventDefault(); loadFromUrl(targetIndex(), t); }
 });
 window.addEventListener('beforeprint', fitPreview);
 
@@ -578,6 +676,8 @@ window.addEventListener('beforeprint', fitPreview);
   await load();
   document.getElementById('per').value = String(state.per);
   document.getElementById('trim').checked = state.trim;
+  buildSwatches('frameSw', FRAME_PRESETS, 'frame');
+  buildSwatches('bgSw', BG_PRESETS, 'bg');
   renderItems(); render();
 })();
 </script>
