@@ -39,6 +39,8 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
 .hint{font-size:12px;color:var(--sub);line-height:1.6;margin:8px 0 0}
 .print{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:17px;font-weight:bold;cursor:pointer}
 .print:disabled{background:#9cc6e6}
+.sub-btn{width:100%;margin-top:10px;padding:11px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer}
+.sub-btn:disabled{color:#9cc6e6;border-color:#9cc6e6}
 .clear{margin-top:10px;width:100%;padding:8px;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--sub);font-size:13px;cursor:pointer}
 .status{font-size:12px;color:var(--sub);min-height:1em;margin-top:8px}
 .preview .page-frame{position:relative;width:100%;aspect-ratio:297/210;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);margin-bottom:16px}
@@ -57,7 +59,7 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
 #measure{position:absolute;left:-99999px;top:0;visibility:hidden;font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-feature-settings:"palt" 1;white-space:nowrap}
 #measure span{font-size:100px;line-height:1;display:inline-block}
 
-@page{size:A4 landscape;margin:0}
+@page{size:297mm 210mm;margin:0}
 @media print{
   html,body{background:#fff;margin:0}
   header,.panel.ui,.preview-head{display:none !important}
@@ -95,8 +97,10 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
     <p class="hint">・1商品だけのときは、同じ札を並べます（フック用2cmと穴の目安つき）。<br>
       ・複数のときは1商品1枚。写真の高さをそろえて、文字の位置を横一列にします。<br>
       ・PCでは画像をコピーして、この画面に貼り付け（Ctrl+V）もできます。</p>
-    <button class="print" id="printBtn">印刷・PDF保存</button>
-    <p class="hint">印刷画面で「用紙：A4」「向き：横」「倍率：100%（実寸）」を選んでください。スマホは送信先で「PDF形式で保存」を選ぶとPDFになります。</p>
+    <button class="print" id="pdfBtn">PDFを作る（A4横・固定）</button>
+    <button class="sub-btn" id="printBtn">このまま印刷（A4横・固定）</button>
+    <p class="hint">・PDFはA4横の用紙サイズで固定して作ります。開いて印刷するだけで、向きや用紙の選び直しはいりません（倍率は「実際のサイズ」「100%」のまま）。<br>
+      ・「このまま印刷」も用紙はA4横に固定です。</p>
     <button class="clear" id="clearBtn">入力をすべて消す</button>
     <div class="status" id="status"></div>
   </section>
@@ -108,6 +112,7 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
 </div>
 <div id="measure"></div>
 
+<script src="jspdf.umd.min.js"></script>
 <script>
 'use strict';
 // ===== 札の決まり（スキル「ダミー作成」と同じ値）=====
@@ -307,7 +312,60 @@ async function layout(prods, per){
           yTitle, ySub, yPhoto, yRed, yBand, yNotes, MY:(PAGE_H - CH)/2};
 }
 
-// ===== 札を組む =====
+// ===== 札を組む（描く内容をいったん「部品リスト」にして、画面とPDFの両方で同じものを描く）=====
+function pageOps(onPage, L){
+  const {PAGE_W, PAGE_H, MX, B, PAD} = C;
+  const {MY, CH, CW, PW, TW, TTW} = L;
+  const ops = [];
+  const rect = (x, y, w, h, fill)=> ops.push({k:'rect', x, y, w, h, fill});
+  const text = (x, y, w, size, weight, color, s, align)=> ops.push({k:'text', x, y, w, size, weight, color, s, align:align||'center'});
+  onPage.forEach((it, i)=>{
+    const cx = MX + i*CW, px = cx + B + PAD;
+    rect(cx, MY, CW, CH, C.GREEN);
+    rect(cx+B, MY+B, CW-2*B, CH-2*B, '#FFFFFF');
+    if(L.single) ops.push({k:'circle', x:cx + CW/2, y:MY + B + L.HOOK/2, d:6, lw:0.3, color:'#C8C8C8'});
+    text(cx + (CW-TTW)/2, MY + L.yTitle, TTW, L.T, 900, C.INK, it.title || '商品名');
+    if(it.sub) text(cx + (CW-TW)/2, MY + L.ySub, TW, L.S, 700, C.INK, it.sub);
+    if(it.img){
+      const s = Math.min(PW / it.img.w, L.PH / it.img.h);
+      const w = it.img.w * s, h = it.img.h * s;
+      ops.push({k:'img', x:px + (PW-w)/2, y:MY + L.yPhoto + (L.PH-h)/2, w, h, src:it.img.src});
+    }else{
+      ops.push({k:'ph', x:px, y:MY + L.yPhoto, w:PW, h:L.PH});
+    }
+    text(cx + (CW-TW)/2, MY + L.yRed, TW, L.R, 900, C.RED, C.RED_TXT);
+    rect(px, MY + L.yBand, PW, L.bandH, C.YELLOW);
+    const bw = Math.max(...L.emB) * L.Y, bx = px + (PW - bw)/2;
+    C.BAND.forEach((t, k)=> text(bx, MY + L.yBand + L.BPY + k*L.Y*L.BANDP, bw + 1, L.Y, 900, C.RED, t, 'left'));
+    const nw = L.NW_EM * L.NS, nx = cx + (CW - nw)/2;
+    C.NOTES.forEach((t, k)=>{
+      const ind = k === 0 ? 0 : L.emHang * L.NS;   // ※の後ろに揃えるぶら下げ
+      text(nx + ind, MY + L.yNotes + k*L.NS*L.NOTEP, nw + 1, L.NS, 700, C.INK, t, 'left');
+    });
+  });
+  // 切り取りガイド：用紙余白のトンボ＋札の境目の点線
+  const xs = Array.from({length: onPage.length + 1}, (_, i)=> MX + i*CW);
+  xs.forEach(x=>{
+    rect(x - 0.075, MY - 6.2, 0.15, 5, C.GUIDE);
+    rect(x - 0.075, MY + CH + 1.2, 0.15, 5, C.GUIDE);
+  });
+  xs.slice(1, -1).forEach(x=> ops.push({k:'dash', x, y:MY, h:CH, lw:0.1, color:'#B4BCAE'}));
+  [MY, MY + CH].forEach(y=>{
+    rect(MX - 4.8, y - 0.075, 3.6, 0.15, C.GUIDE);
+    rect(xs[xs.length-1] + 1.2, y - 0.075, 3.6, 0.15, C.GUIDE);
+  });
+  text(PAGE_W - MX - 84, Math.min(MY + CH + 2.4, PAGE_H - 4), 80, 2.2, 400, C.GUIDE,
+    '✂ 線の位置で切り離してください（実寸100%で印刷）', 'right');
+  return ops;
+}
+function buildPageOps(prods, per, L){
+  const slots = L.single ? Array(per).fill(prods[0]) : prods;
+  const pages = [];
+  for(let p=0; p<slots.length; p+=per) pages.push(pageOps(slots.slice(p, p+per), L));
+  return pages;
+}
+
+// --- 画面用（HTML）---
 function el(tag, css, text){
   const e = document.createElement(tag);
   e.style.cssText = css;
@@ -315,67 +373,140 @@ function el(tag, css, text){
   return e;
 }
 const mm = v => v.toFixed(3) + 'mm';
-function textEl(x, y, w, size, weight, color, s, align){
-  // Noto Sans JP は line-height:1 だと字面が 0.056em 下がるので補正
-  return el('div', `position:absolute;left:${mm(x)};top:${mm(y - 0.056*size)};width:${mm(w)};font-size:${mm(size)};font-weight:${weight};color:${color};text-align:${align||'center'}`, s);
-}
-function rectEl(x, y, w, h, extra){
-  return el('div', `position:absolute;left:${mm(x)};top:${mm(y)};width:${mm(w)};height:${mm(h)};${extra}`);
-}
-function buildPages(prods, per, L){
-  const {PAGE_W, PAGE_H, MX, B, PAD} = C;
-  const slots = L.single ? Array(per).fill(prods[0]) : prods;
-  const pages = [];
-  for(let p=0; p<slots.length; p+=per){
-    const onPage = slots.slice(p, p+per);
-    const pg = el('div', ''); pg.className = 'page';
-    const {MY, CH, CW, PW, TW, TTW} = L;
-    onPage.forEach((it, i)=>{
-      const cx = MX + i*CW, px = cx + B + PAD;
-      pg.appendChild(rectEl(cx, MY, CW, CH, `background:${C.GREEN}`));
-      pg.appendChild(rectEl(cx+B, MY+B, CW-2*B, CH-2*B, 'background:#fff'));
-      if(L.single){
-        const d = 6;
-        pg.appendChild(rectEl(cx + CW/2 - d/2, MY + B + L.HOOK/2 - d/2, d, d, 'border:0.3mm solid #C8C8C8;border-radius:50%;box-sizing:border-box'));
-      }
-      pg.appendChild(textEl(cx + (CW-TTW)/2, MY + L.yTitle, TTW, L.T, 900, C.INK, it.title || '商品名'));
-      if(it.sub) pg.appendChild(textEl(cx + (CW-TW)/2, MY + L.ySub, TW, L.S, 700, C.INK, it.sub));
-      if(it.img){
-        const s = Math.min(PW / it.img.w, L.PH / it.img.h);
-        const w = it.img.w * s, h = it.img.h * s;
-        const im = el('img', `left:${mm(px + (PW-w)/2)};top:${mm(MY + L.yPhoto + (L.PH-h)/2)};width:${mm(w)};height:${mm(h)}`);
-        im.src = it.img.src; im.alt = '';
-        pg.appendChild(im);
-      }else{
-        const ph = el('div', `left:${mm(px)};top:${mm(MY + L.yPhoto)};width:${mm(PW)};height:${mm(L.PH)}`, '写真');
-        ph.className = 'ph'; pg.appendChild(ph);
-      }
-      pg.appendChild(textEl(cx + (CW-TW)/2, MY + L.yRed, TW, L.R, 900, C.RED, C.RED_TXT));
-      pg.appendChild(rectEl(px, MY + L.yBand, PW, L.bandH, `background:${C.YELLOW}`));
-      const bw = Math.max(...L.emB) * L.Y, bx = px + (PW - bw)/2;
-      C.BAND.forEach((t, k)=> pg.appendChild(textEl(bx, MY + L.yBand + L.BPY + k*L.Y*L.BANDP, bw + 1, L.Y, 900, C.RED, t, 'left')));
-      const nw = L.NW_EM * L.NS, nx = cx + (CW - nw)/2;
-      C.NOTES.forEach((t, k)=>{
-        const ind = k === 0 ? 0 : L.emHang * L.NS;   // ※の後ろに揃えるぶら下げ
-        pg.appendChild(textEl(nx + ind, MY + L.yNotes + k*L.NS*L.NOTEP, nw + 1, L.NS, 700, C.INK, t, 'left'));
-      });
-    });
-    // 切り取りガイド：用紙余白のトンボ＋札の境目の点線
-    const xs = Array.from({length: onPage.length + 1}, (_, i)=> MX + i*CW);
-    xs.forEach(x=>{
-      pg.appendChild(rectEl(x - 0.075, MY - 6.2, 0.15, 5, `background:${C.GUIDE}`));
-      pg.appendChild(rectEl(x - 0.075, MY + CH + 1.2, 0.15, 5, `background:${C.GUIDE}`));
-    });
-    xs.slice(1, -1).forEach(x=> pg.appendChild(rectEl(x - 0.05, MY, 0, CH, 'border-left:0.1mm dashed #B4BCAE')));
-    [MY, MY + CH].forEach(y=>{
-      pg.appendChild(rectEl(MX - 4.8, y - 0.075, 3.6, 0.15, `background:${C.GUIDE}`));
-      pg.appendChild(rectEl(xs[xs.length-1] + 1.2, y - 0.075, 3.6, 0.15, `background:${C.GUIDE}`));
-    });
-    pg.appendChild(textEl(PAGE_W - MX - 84, Math.min(MY + CH + 2.4, PAGE_H - 4), 80, 2.2, 400, C.GUIDE,
-      '✂ 線の位置で切り離してください（実寸100%で印刷）', 'right'));
-    pages.push(pg);
+function opsToDom(ops){
+  const pg = el('div', ''); pg.className = 'page';
+  for(const o of ops){
+    if(o.k === 'rect') pg.appendChild(el('div', `position:absolute;left:${mm(o.x)};top:${mm(o.y)};width:${mm(o.w)};height:${mm(o.h)};background:${o.fill}`));
+    else if(o.k === 'text'){
+      // Noto Sans JP は line-height:1 だと字面が 0.056em 下がるので補正
+      pg.appendChild(el('div', `position:absolute;left:${mm(o.x)};top:${mm(o.y - 0.056*o.size)};width:${mm(o.w)};font-size:${mm(o.size)};font-weight:${o.weight};color:${o.color};text-align:${o.align}`, o.s));
+    }else if(o.k === 'img'){
+      const im = el('img', `left:${mm(o.x)};top:${mm(o.y)};width:${mm(o.w)};height:${mm(o.h)}`);
+      im.src = o.src; im.alt = ''; pg.appendChild(im);
+    }else if(o.k === 'ph'){
+      const ph = el('div', `left:${mm(o.x)};top:${mm(o.y)};width:${mm(o.w)};height:${mm(o.h)}`, '写真');
+      ph.className = 'ph'; pg.appendChild(ph);
+    }else if(o.k === 'circle'){
+      pg.appendChild(el('div', `position:absolute;left:${mm(o.x - o.d/2)};top:${mm(o.y - o.d/2)};width:${mm(o.d)};height:${mm(o.d)};border:${mm(o.lw)} solid ${o.color};border-radius:50%;box-sizing:border-box`));
+    }else if(o.k === 'dash'){
+      pg.appendChild(el('div', `position:absolute;left:${mm(o.x - o.lw/2)};top:${mm(o.y)};width:0;height:${mm(o.h)};border-left:${mm(o.lw)} dashed ${o.color}`));
+    }
   }
-  return pages;
+  return pg;
+}
+
+// --- PDF用（300dpiの画像に描く）---
+const FAM = '"Noto Sans JP","Noto Sans CJK JP",sans-serif';
+const layoutCache = new Map(), baseCache = new Map();
+function measureBox(){ return document.getElementById('measure'); }
+// 文字ごとの位置（em単位、詰め palt 込み）を画面の組版から測る
+function charLayout(s, weight){
+  const key = weight + '|' + s;
+  if(layoutCache.has(key)) return layoutCache.get(key);
+  const d = document.createElement('div');
+  d.style.cssText = `font-size:100px;line-height:1;font-weight:${weight};white-space:nowrap`;
+  const sp = document.createElement('span'); sp.textContent = s; d.appendChild(sp);
+  measureBox().appendChild(d);
+  const r0 = sp.getBoundingClientRect(), node = sp.firstChild, rg = document.createRange();
+  const chars = [];
+  let i = 0;
+  for(const ch of s){
+    rg.setStart(node, i); rg.setEnd(node, i + ch.length);
+    const r = rg.getBoundingClientRect();
+    chars.push({ch, l:(r.left - r0.left)/100, w:r.width/100});
+    i += ch.length;
+  }
+  const out = {W:r0.width/100, chars};
+  d.remove(); layoutCache.set(key, out);
+  return out;
+}
+// 行の上端からベースラインまでの距離（em）
+function baselineEm(weight){
+  if(baseCache.has(weight)) return baseCache.get(weight);
+  const d = document.createElement('div');
+  d.style.cssText = `font-size:100px;line-height:1;font-weight:${weight}`;
+  d.textContent = 'あ';
+  const mk = document.createElement('span'); mk.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  d.appendChild(mk); measureBox().appendChild(d);
+  const v = (mk.getBoundingClientRect().top - d.getBoundingClientRect().top) / 100;
+  d.remove(); baseCache.set(weight, v);
+  return v;
+}
+const imgCache = new Map();
+async function getImg(src){
+  if(!imgCache.has(src)) imgCache.set(src, await loadImg(src));
+  return imgCache.get(src);
+}
+async function opsToCanvas(ops, dpi){
+  const k = dpi / 25.4;                       // 1mm あたりのpx
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(C.PAGE_W * k); cv.height = Math.round(C.PAGE_H * k);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingQuality = 'high';
+  for(const o of ops){
+    if(o.k === 'rect'){ g.fillStyle = o.fill; g.fillRect(o.x*k, o.y*k, o.w*k, o.h*k); }
+    else if(o.k === 'img'){ g.drawImage(await getImg(o.src), o.x*k, o.y*k, o.w*k, o.h*k); }
+    else if(o.k === 'circle'){
+      g.strokeStyle = o.color; g.lineWidth = o.lw*k; g.setLineDash([]);
+      g.beginPath(); g.arc(o.x*k, o.y*k, (o.d/2 - o.lw/2)*k, 0, Math.PI*2); g.stroke();
+    }else if(o.k === 'dash'){
+      g.strokeStyle = o.color; g.lineWidth = o.lw*k; g.setLineDash([1.0*k, 0.8*k]);
+      g.beginPath(); g.moveTo(o.x*k, o.y*k); g.lineTo(o.x*k, (o.y + o.h)*k); g.stroke(); g.setLineDash([]);
+    }else if(o.k === 'ph'){
+      g.strokeStyle = '#C8C8C8'; g.lineWidth = 0.3*k; g.setLineDash([1.2*k, 0.9*k]);
+      g.strokeRect(o.x*k, o.y*k, o.w*k, o.h*k); g.setLineDash([]);
+      drawText(g, k, {x:o.x, y:o.y + o.h/2 - 2, w:o.w, size:4, weight:700, color:'#B0B0B0', s:'写真', align:'center'});
+    }else if(o.k === 'text'){ drawText(g, k, o); }
+  }
+  return cv;
+}
+function drawText(g, k, o){
+  const lay = charLayout(o.s, o.weight);
+  const tw = lay.W * o.size;
+  const x0 = o.align === 'center' ? o.x + (o.w - tw)/2 : o.align === 'right' ? o.x + o.w - tw : o.x;
+  const baseY = (o.y - 0.056*o.size + baselineEm(o.weight)*o.size) * k;
+  g.font = `${o.weight} ${o.size*k}px ${FAM}`;
+  g.fillStyle = o.color; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  for(const c of lay.chars){
+    if(/\s/.test(c.ch)) continue;
+    const m = g.measureText(c.ch);
+    const fullEm = m.width / (o.size*k);
+    let ox;
+    if(Math.abs(fullEm - c.w) < 0.01){
+      ox = (x0 + c.l*o.size) * k;                           // 詰めのない文字：そのままの位置
+    }else{
+      const inkC = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;   // 詰めた文字：字面を詰めた幅の中央に
+      ox = (x0 + (c.l + c.w/2)*o.size) * k - inkC;
+    }
+    g.fillText(c.ch, ox, baseY);
+  }
+}
+
+// --- PDFを作る ---
+let lastPages = null;
+async function makePdf(){
+  if(!window.jspdf){ setStatus('PDFの部品を読み込めませんでした。ページを再読み込みしてください。'); return; }
+  const btn = document.getElementById('pdfBtn');
+  btn.disabled = true; setStatus('PDFを作っています…（少しかかります）');
+  try{
+    clearTimeout(renderTimer); await render();
+    if(!lastPages) return;
+    await document.fonts.load(`400 100px "Noto Sans JP"`, '✂線の位置で切り離してください（実寸100%で印刷）').catch(()=>{});
+    const doc = new window.jspdf.jsPDF({orientation:'landscape', unit:'mm', format:'a4', compress:true});
+    for(let i=0; i<lastPages.length; i++){
+      if(i > 0) doc.addPage('a4', 'landscape');
+      const cv = await opsToCanvas(lastPages[i], 300);
+      doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, C.PAGE_W, C.PAGE_H, undefined, 'FAST');
+      cv.width = cv.height = 0;
+    }
+    const first = (state.items.find(x=> x.title) || {}).title || 'ダミー';
+    const name = `ダミー_${first.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30)}_A4横.pdf`;
+    doc.save(name);
+    setStatus('PDFを保存しました：' + name);
+  }catch(e){
+    console.error(e); setStatus('PDFを作れませんでした。写真の枚数を減らすか、ページを再読み込みしてください。');
+  }finally{ btn.disabled = false; }
 }
 
 // ===== プレビュー =====
@@ -388,15 +519,15 @@ async function render(){
   const btn = document.getElementById('printBtn');
   if(!prods.length){
     box.innerHTML = '<div class="empty">商品名を入れて写真を選ぶと、ここに仕上がりが表示されます。</div>';
-    btn.disabled = true; return;
+    btn.disabled = true; document.getElementById('pdfBtn').disabled = true; lastPages = null; return;
   }
   const L = await layout(prods, state.per);
   if(seq !== renderSeq) return;
-  const pages = buildPages(prods, state.per, L);
+  lastPages = buildPageOps(prods, state.per, L);
   box.innerHTML = '';
-  pages.forEach(pg=>{ const f = document.createElement('div'); f.className = 'page-frame'; f.appendChild(pg); box.appendChild(f); });
+  lastPages.forEach(ops=>{ const f = document.createElement('div'); f.className = 'page-frame'; f.appendChild(opsToDom(ops)); box.appendChild(f); });
   fitPreview();
-  btn.disabled = false;
+  btn.disabled = false; document.getElementById('pdfBtn').disabled = false;
   // 文字が札の幅からはみ出していないか確認
   const over = [...box.querySelectorAll('.page > div')].filter(d=> d.textContent && d.scrollWidth > d.clientWidth + 1);
   if(over.length) console.warn('はみ出し', over.map(d=>d.textContent));
@@ -421,6 +552,7 @@ document.getElementById('trim').addEventListener('change', async e=>{
   for(const it of state.items) if(it.raw) it.img = await processImage(it.raw, state.trim);
   save(); renderItems(); scheduleRender();
 });
+document.getElementById('pdfBtn').addEventListener('click', makePdf);
 document.getElementById('printBtn').addEventListener('click', async ()=>{
   clearTimeout(renderTimer); await render(); window.print();
 });
