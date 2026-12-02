@@ -42,6 +42,12 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
 .sw{width:30px;height:30px;border-radius:50%;border:1px solid #c5ced8;cursor:pointer;padding:0}
 .sw.on{outline:3px solid var(--blue);outline-offset:2px}
 .swatches input[type=color]{width:38px;height:32px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff;cursor:pointer}
+.qty-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qty-row button{width:36px;height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:20px;line-height:1;color:var(--ink);cursor:pointer;padding:0}
+.fields .qty-row input{width:56px;text-align:center;margin:0}
+.fields .qty-row input.auto{color:#8a96a3}
+.qty-auto{font-size:12px;color:var(--sub);white-space:nowrap}
+.summary{font-size:13px;color:var(--ink);background:#f4f7fa;border-radius:8px;padding:8px 10px;margin:4px 0 0}
 .url-row{display:flex;gap:6px}
 .url-row input{margin-bottom:0}
 .url-row button{flex-shrink:0;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:7px;font-size:13px;font-weight:bold;padding:0 10px;cursor:pointer}
@@ -116,11 +122,13 @@ header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
         <select id="per"><option>2</option><option>3</option><option selected>4</option><option>5</option></select> 枚
       </label>
       <p class="hint" style="margin:-4px 0 0">標準は<b>4枚</b>です（A4横1枚に4枚並べて、用紙を節約）。</p>
+      <p class="summary" id="summary" hidden></p>
       <label><input type="checkbox" id="trim" checked> 写真のまわりの白い余白を自動で削除</label>
       <div class="color-row"><span class="cap">枠の色</span><div class="swatches" id="frameSw"></div></div>
       <div class="color-row"><span class="cap">地色（札の内側）</span><div class="swatches" id="bgSw"></div></div>
     </div>
-    <p class="hint">・1商品だけのときは、同じ札を並べます（フック用2cmと穴の目安つき）。<br>
+    <p class="hint">・枚数は商品ごとに指定できます。指定しないときは、1商品なら用紙いっぱい（4枚）、複数なら1枚ずつです。<br>
+      ・1商品だけのときは、フック用2cmと穴の目安がつきます。<br>
       ・複数のときは1商品1枚。写真の高さをそろえて、文字の位置を横一列にします。<br>
       ・写真はURLでも指定できます。ネットの商品画像を長押し（PCは右クリック）→「画像アドレスをコピー」して、各商品の「写真のURL」に貼り付けてください。<br>
       ・PCでは画像そのものをコピーして、この画面に貼り付け（Ctrl+V）もできます。</p>
@@ -168,11 +176,11 @@ const DEF_FRAME = '#DBECCC', DEF_BG = '#FFFFFF';
 const FRAME_PRESETS = [['#DBECCC','薄緑'],['#F6D5E0','薄ピンク'],['#D3E6F6','薄青'],['#FFF0B8','薄黄'],['#E4DAF2','薄紫'],['#E2E2E2','グレー'],['#DA2622','赤'],['#221917','黒']];
 const BG_PRESETS = [['#FFFFFF','白'],['#FFFBEA','クリーム'],['#FFF2F6','薄ピンク'],['#EFF6FD','薄青'],['#F1F8EC','薄緑'],['#F4F4F4','薄グレー']];
 let state = {per:4, trim:true, frame:DEF_FRAME, bg:DEF_BG, items:[newItem()]};
-function newItem(){ return {title:'', sub:'', url:'', raw:null, img:null}; }
+function newItem(){ return {title:'', sub:'', url:'', qty:null, raw:null, img:null}; }
 
 // ===== 保存・読み込み =====
 function save(){
-  const data = {per:state.per, trim:state.trim, frame:state.frame, bg:state.bg, items:state.items.map(x=>({title:x.title, sub:x.sub, url:x.url, raw:x.raw}))};
+  const data = {per:state.per, trim:state.trim, frame:state.frame, bg:state.bg, items:state.items.map(x=>({title:x.title, sub:x.sub, url:x.url, qty:x.qty, raw:x.raw}))};
   try{ localStorage.setItem(STORE, JSON.stringify(data)); setStatus(''); }
   catch(e){
     try{
@@ -187,7 +195,7 @@ async function load(){
     if(!d) return;
     state.per = d.per || 4; state.trim = d.trim !== false;
     state.frame = d.frame || DEF_FRAME; state.bg = d.bg || DEF_BG;
-    state.items = (d.items && d.items.length ? d.items : [{}]).map(x=>({title:x.title||'', sub:x.sub||'', url:x.url||'', raw:x.raw||null, img:null}));
+    state.items = (d.items && d.items.length ? d.items : [{}]).map(x=>({title:x.title||'', sub:x.sub||'', url:x.url||'', qty:Number.isInteger(x.qty) ? x.qty : null, raw:x.raw||null, img:null}));
     for(const it of state.items) if(it.raw) it.img = await processImage(it.raw, state.trim);
   }catch(e){}
 }
@@ -292,6 +300,7 @@ function renderItems(){
     f.appendChild(field('商品名（いちばん上に大きく）', it.title, '例：チェキ用フィルム', v=>{ it.title = v; }));
     f.appendChild(field('シリーズ名・入数など', it.sub, '例：instax mini 10枚入', v=>{ it.sub = v; }));
     f.appendChild(urlField(i, it));
+    f.appendChild(qtyField(i, it));
     const del = document.createElement('button'); del.className = 'del'; del.title = '削除'; del.textContent = '×';
     del.addEventListener('click', ()=>{
       state.items.splice(i, 1);
@@ -307,6 +316,59 @@ function renderItems(){
     box.appendChild(row);
   });
 }
+// ===== 枚数 =====
+const MAX_QTY = 40;
+const hasContent = x=> !!(x.title || x.sub || x.img);
+function autoQty(){
+  const n = state.items.filter(hasContent).length;
+  return n <= 1 ? state.per : 1;
+}
+const effQty = it=> it.qty != null ? it.qty : autoQty();
+function qtyField(i, it){
+  const w = document.createElement('div');
+  const l = document.createElement('label'); l.textContent = '枚数';
+  const r = document.createElement('div'); r.className = 'qty-row';
+  const minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−'; minus.setAttribute('aria-label', '1枚減らす');
+  const inp = document.createElement('input'); inp.type = 'number'; inp.min = 1; inp.max = MAX_QTY; inp.inputMode = 'numeric';
+  inp.dataset.qty = i;
+  const plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '＋'; plus.setAttribute('aria-label', '1枚増やす');
+  const note = document.createElement('span'); note.className = 'qty-auto'; note.dataset.qtyNote = i;
+  const setQty = v=>{
+    it.qty = v == null ? null : Math.max(1, Math.min(MAX_QTY, v));
+    save(); showQty(inp, note, it); scheduleRender();
+  };
+  minus.addEventListener('click', ()=> setQty(effQty(it) - 1));
+  plus.addEventListener('click', ()=> setQty(effQty(it) + 1));
+  inp.addEventListener('change', ()=>{
+    const v = parseInt(inp.value, 10);
+    setQty(Number.isFinite(v) ? v : null);
+  });
+  note.addEventListener('click', ()=>{ if(it.qty != null) setQty(null); });
+  showQty(inp, note, it);
+  r.append(minus, inp, plus, note); w.append(l, r); return w;
+}
+function showQty(inp, note, it){
+  inp.value = effQty(it);
+  inp.classList.toggle('auto', it.qty == null);
+  note.textContent = it.qty == null ? '自動' : '↺ 自動に戻す';
+  note.style.cursor = it.qty == null ? 'default' : 'pointer';
+  note.style.textDecoration = it.qty == null ? 'none' : 'underline';
+}
+function refreshQtys(){
+  state.items.forEach((it, i)=>{
+    const inp = document.querySelector(`input[data-qty="${i}"]`), note = document.querySelector(`[data-qty-note="${i}"]`);
+    if(inp && note && document.activeElement !== inp) showQty(inp, note, it);
+  });
+}
+function updateSummary(prods){
+  const el = document.getElementById('summary');
+  if(!prods.length){ el.hidden = true; return; }
+  const total = prods.reduce((a, p)=> a + effQty(p), 0);
+  const sheets = Math.ceil(total / state.per), rest = sheets * state.per - total;
+  el.hidden = false;
+  el.textContent = `札は合計 ${total}枚 ／ 用紙（A4）${sheets}枚` + (rest ? `（最後の用紙は ${rest}枚分あいています）` : '');
+}
+
 function urlField(i, it){
   const w = document.createElement('div');
   const l = document.createElement('label'); l.textContent = '写真のURL（貼り付け）';
@@ -452,7 +514,7 @@ function colors(){
   return {frame:state.frame, bg:state.bg, ink: dark ? '#FFFFFF' : C.INK, red: dark ? '#FF5A4E' : C.RED};
 }
 function buildPageOps(prods, per, L){
-  const slots = L.single ? Array(per).fill(prods[0]) : prods;
+  const slots = prods.flatMap(p=> Array(effQty(p)).fill(p));   // 商品ごとの枚数だけ並べる
   const col = colors();
   const pages = [];
   for(let p=0; p<slots.length; p+=per) pages.push(pageOps(slots.slice(p, p+per), L, col));
@@ -655,11 +717,13 @@ async function render(){
   const btn = document.getElementById('printBtn');
   if(!prods.length){
     box.innerHTML = '<div class="empty">商品名を入れて写真を選ぶと、ここに仕上がりが表示されます。</div>';
-    btn.disabled = true; document.getElementById('pdfBtn').disabled = true; lastPages = null; return;
+    btn.disabled = true; document.getElementById('pdfBtn').disabled = true; lastPages = null;
+    updateSummary([]); refreshQtys(); return;
   }
   const L = await layout(prods, state.per);
   if(seq !== renderSeq) return;
   lastPages = buildPageOps(prods, state.per, L);
+  updateSummary(prods); refreshQtys();
   box.innerHTML = '';
   lastPages.forEach(ops=>{ const f = document.createElement('div'); f.className = 'page-frame'; f.appendChild(opsToDom(ops)); box.appendChild(f); });
   fitPreview();
