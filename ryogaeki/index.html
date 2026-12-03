@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>両替機シミュレーター</title>
+<style>
+:root{--red:#dc4852;--yellow:#f4c13a;--teal:#36afbc;--green:#51ac41;--blue:#409edc;--ink:#1f2d3d;--sub:#6b7785;--line:#dde3ea;--bg:#ebf0f6;
+  --in:#fef9c3;--ok:#dcfce7;--warn:#fef3c7;--bad:#fee2e2;--s1:#257de0;--s2:#f47230}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#fff;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;
+  background:linear-gradient(90deg,var(--red) 0 20%,var(--yellow) 20% 40%,var(--teal) 40% 60%,var(--green) 60% 80%,var(--blue) 80% 100%)}
+.head-inner{max-width:1400px;margin:0 auto;padding:16px 20px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:600}
+header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a,.links button{font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
+.links a:hover,.links button:hover{background:#f4f7fa}
+.links .home{color:var(--blue)}
+.wrap{max-width:1400px;margin:18px auto 40px;padding:0 16px;display:grid;gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto}
+.panel h2{margin:0 0 4px;font-size:16px}
+.panel .lead{margin:0 0 12px;font-size:13px;color:var(--sub)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .k{font-size:12px;color:var(--sub);line-height:1.4}
+.kpi .v{font-size:22px;font-weight:700;margin-top:4px;white-space:nowrap}
+.kpi.main{border-left:5px solid var(--blue)}
+.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.param{display:grid;grid-template-columns:1fr 124px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fbfcfe}
+.param label{font-size:13px;line-height:1.35}
+.param small{display:block;color:var(--sub);font-size:11px;margin-top:2px}
+.unit{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);white-space:nowrap}
+input[type=number]{width:100%;font-size:15px;padding:6px 7px;border:1px solid #c5ced8;border-radius:6px;background:var(--in);font-family:inherit;text-align:right}
+input[type=number]:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:5px 5px;text-align:right;white-space:nowrap}
+th{background:#334155;color:#fff;font-weight:600;text-align:center;font-size:12px;line-height:1.35;white-space:normal;min-width:48px}
+#week th:nth-child(2){min-width:104px}
+th.grp{background:#e2e8f0;color:var(--sub)}
+td.day{text-align:center;font-weight:700}
+td.ev{text-align:left;color:var(--sub);font-size:12px}
+td.inp{background:var(--in);padding:3px}
+td.inp input[type=number]{width:58px;background:transparent;border-color:transparent}
+td.inp input[type=number]:hover{border-color:#c5ced8}
+td.chk{background:var(--in);text-align:center}
+td.stock{font-weight:700}
+td.ok{background:var(--ok)} td.warn{background:var(--warn)} td.bad{background:var(--bad)}
+tr.total td{background:#f1f5f9;font-weight:700}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.ok{background:#bbf7d0;color:#14532d}.badge.warn{background:#fde68a;color:#78350f}.badge.bad{background:#fecaca;color:#7f1d1d}
+.msg{margin-top:10px;padding:10px 12px;border-radius:9px;background:#f4f7fa;font-size:14px}
+.msg b{font-size:16px}
+.check{font-size:12px;color:var(--sub);margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--sub);margin-top:4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+details{font-size:13px;line-height:1.7}
+details summary{cursor:pointer;font-weight:700}
+details li{margin:3px 0}
+.scen td.inp input{width:64px}
+.scen td.inp{padding:2px}
+.foot{text-align:center;font-size:12px;color:var(--sub);margin:10px 0 30px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff}
+  header::after{display:none}
+  .links,.noprint{display:none!important}
+  .wrap{margin:0;padding:0;gap:8px}
+  .panel{border:none;padding:4px 0;break-inside:avoid}
+  table{font-size:10px} th,td{padding:2px 4px}
+  input[type=number]{border:none;background:transparent;font-size:10px;padding:0}
+  .grid2{grid-template-columns:1fr 1fr}
+  .panel{overflow:visible}
+  .panel .lead,.param small,details{display:none}
+  .kpis{grid-template-columns:repeat(9,1fr);gap:4px}
+  .kpi{padding:4px 6px} .kpi .k{font-size:9px} .kpi .v{font-size:14px}
+  .params{grid-template-columns:repeat(6,1fr);gap:4px}
+  .param{grid-template-columns:1fr 70px;padding:3px 5px;gap:3px} .param label{font-size:9px}
+  .param input[type=number]{font-size:10px;min-width:34px}
+  .foot{display:none}
+  th{min-width:0;font-size:9px} #week th:nth-child(2){min-width:0}
+  #week{font-size:9px} td.inp input[type=number]{width:34px}
+  input[type=checkbox]{width:12px;height:12px}
+  .badge{font-size:9px;padding:0 4px}
+  .msg{font-size:11px;padding:5px 8px} .msg b{font-size:12px}
+  .scen td.inp input{width:40px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div>
+      <h1>両替機シミュレーター</h1>
+      <p>100円玉の金庫ストック・会社ATM（月・木14:00）の効果・翌週の臨時集金の目安（単位：万円）</p>
+    </div>
+    <div class="links">
+      <a href="manual.pdf" target="_blank" rel="noopener">📄 マニュアル（PDF）</a>
+      <a href="simulator.xlsx" download>📊 Excel版</a>
+      <button type="button" id="printBtn">🖨 印刷</button>
+      <button type="button" id="resetBtn">↺ 初期値に戻す</button>
+      <a class="home" href="https://pirocchi2001.github.io/sagyo-tool/">← 作業ツール</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <section class="panel">
+    <h2>【A】基本の設定</h2>
+    <p class="lead">黄色の欄を変えると、すべて自動で計算し直します。入力はこのPCのブラウザに保存されます。</p>
+    <div class="params" id="params"></div>
+  </section>
+
+  <section class="panel">
+    <h2>【C】1週間の動き（土曜スタート）</h2>
+    <p class="lead">ATM・売上計上はチェックした曜日に行います。金庫の欄は閉店後の100円玉の残り（緑＝安全／黄＝注意／赤＝基準割れ）。</p>
+    <table id="week"></table>
+    <div class="check" id="check"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel chart">
+      <h2>閉店後の金庫100円玉ストック</h2>
+      <p class="lead">ATMあり・なしを同じ集金と消費で比べています。点にマウスを乗せると金額が出ます。</p>
+      <div id="chart"></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>ATMあり</span><span><i style="background:var(--s2)"></i>ATMなし</span><span><i style="background:#94a3b8"></i>基準</span></div>
+    </section>
+    <section class="panel">
+      <h2>【D】翌週の見通し（臨時集金なしの場合）</h2>
+      <p class="lead">今週と同じ消費・定例集金・ATMで、金曜夜の残りから続けて計算します。</p>
+      <table id="next"></table>
+      <div class="msg" id="nextMsg"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>パターン別の比較（ATMは月・木）</h2>
+    <p class="lead">消費の量と臨時集金を変えて、ATMあり・なしの閉店後残高を比べます。定例集金・持ち越し・割合は【A】【C】の値を使います（719は含みません）。</p>
+    <table class="scen" id="scen"></table>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>計算のしかた</summary>
+      <ol>
+        <li>会社ATM：チェックした日の14:00に718号機だけを止め、会社ATMで初期設定（100円玉25万・500円玉10万・千円札20万）に戻します。増える100円玉＝718の初期設定 − 14時の残り（初期値では1回約10万円）。716号機は止めません。</li>
+        <li>金庫から出る100円玉＝その日の消費 − ATMで増えた分 ＋ 719交換分。金庫の100円玉はこの分だけ減り、集金の日に増えます。</li>
+        <li>売上計上（お札だけ）：閉店後に金庫へ移したお札を、計上日に前回の計上からその日までの分まとめて計上します。100円玉は計上せず、金曜夜の残りを翌週へ持ち越します。</li>
+        <li>ATMなし：同じ集金・消費でATMを使わなかった場合。ATMの効果＝ATMあり − ATMなし。</li>
+        <li>日中補充の目安：716と718それぞれの不足分を補充単位（10万円）で切り上げた最小限の量。実際は空になる前に早めに補充します。</li>
+        <li>翌週の臨時集金の目安：臨時集金ゼロで計算した翌週の最低残高が基準を下回る分を、臨時集金1回（50万円）単位で切り上げます。</li>
+        <li>検算：集金した売上 ＝ 計上したお札 ＋ 計上待ちのお札 ＋ 100円玉の増加。</li>
+      </ol>
+    </details>
+  </section>
+</div>
+<div class="foot">両替機シミュレーター（2026年12月版）・Excel版と同じ計算です</div>
+
+<script>
+// ===== 初期値 =====
+const DAYS = ['土曜','日曜','月曜','火曜','水曜','木曜','金曜'];
+const EVENTS = ['基準日・定例集金','週末混雑日','★ATM①','定例集金日','売上計上①','★ATM②','定例集金・売上計上②'];
+const DEFAULTS = {
+  p:{start:100, base:100, safe:150, m718:25, m716:25, share:50, by14:40, ratio:100, unit:10, rinji:50, cap:30},
+  d:[
+    {teirei:150,rinji:50,cons:70,atm:0,kei:0,x719:0},
+    {teirei:0,rinji:50,cons:70,atm:0,kei:0,x719:0},
+    {teirei:0,rinji:0,cons:50,atm:1,kei:0,x719:0},
+    {teirei:150,rinji:0,cons:50,atm:0,kei:0,x719:0},
+    {teirei:0,rinji:0,cons:50,atm:0,kei:1,x719:0},
+    {teirei:0,rinji:0,cons:50,atm:1,kei:0,x719:0},
+    {teirei:100,rinji:0,cons:60,atm:0,kei:1,x719:0}
+  ],
+  s:[
+    {name:'① 消費多め・臨時なし',we:70,fri:60,wd:50,rs:0,ru:0,rw:0},
+    {name:'② 消費多め・土曜だけ臨時',we:70,fri:60,wd:50,rs:50,ru:0,rw:0},
+    {name:'③ 消費多め・土日に臨時',we:70,fri:60,wd:50,rs:50,ru:50,rw:0},
+    {name:'④ 消費少なめ・臨時なし',we:60,fri:50,wd:50,rs:0,ru:0,rw:0}
+  ]
+};
+const PARAMS = [
+  ['start','土曜朝の金庫100円玉','前週の金曜夜の残り（持ち越し）','万円'],
+  ['base','金庫の基準','下回ったら注意（718・716の50万と合わせて150万）','万円'],
+  ['safe','「安全」とする金庫の残り','この金額以上なら安全','万円'],
+  ['m718','718号機 100円玉の初期設定','ATM（14:00）と閉店後に戻す金額','万円'],
+  ['m716','716号機 100円玉の初期設定','閉店後に戻す金額','万円'],
+  ['share','718号機の消費シェア','718＋716のうち718が出す割合','%'],
+  ['by14','14:00までに718が使う割合','718の1日分のうち（体感：14時に約10万円）','%'],
+  ['ratio','集金のうち100円玉の割合','定例・臨時の集金は全額100円玉','%'],
+  ['unit','補充の単位（売場作業）','2人立ち会い・10万円単位','万円'],
+  ['rinji','臨時集金1回の金額','翌週の目安をこの単位で切り上げ','万円'],
+  ['cap','1回あたりの補充上限','日中補充の目安がこれを超えたら色付け','万円']
+];
+const KEY = 'ryogaekiSimulator_v1';
+let st = load();
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.p && Array.isArray(s.d) && s.d.length===7 && Array.isArray(s.s)) return s;
+  }catch(e){}
+  return clone(DEFAULTS);
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+
+// ===== 表示用 =====
+const r1 = n => Math.round(n*10)/10;
+const man = n => r1(n).toLocaleString('ja-JP') + '万';
+const manD = n => (Math.abs(n) < 1e-9 ? '-' : man(n));
+const sign = n => (Math.abs(n) < 1e-9 ? '±0万' : (n>0?'+':'') + man(n));
+const ceilTo = (x,u) => x <= 1e-9 ? 0 : Math.ceil(x/u - 1e-9)*u;
+function level(v,p){ return v >= p.safe ? 'ok' : (v >= p.base ? 'warn' : 'bad'); }
+const LV = {ok:'安全',warn:'注意',bad:'警告'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===== 計算（Excel版と同じ式） =====
+function calc(){
+  const p = st.p, share = p.share/100, by14 = p.by14/100, ratio = p.ratio/100;
+  const rows = []; let stock = p.start, noAtm = p.start, pend = 0;
+  st.d.forEach((d,i)=>{
+    const inc = (d.teirei + d.rinji) * ratio;
+    const left14 = Math.max(0, p.m718 - d.cons*share*by14);
+    const atmAdd = d.atm ? p.m718 - left14 : 0;
+    const refill = ceilTo(d.cons*(1-share) - p.m716, p.unit) + ceilTo(d.cons*share - p.m718 - atmAdd, p.unit);
+    const out = Math.max(0, d.cons - atmAdd) + d.x719;
+    const morning = stock, after = morning + inc, close = after - out;
+    noAtm = noAtm + inc - d.cons - d.x719;
+    const kei = d.kei ? pend + out : 0;
+    pend = pend + out - kei;
+    stock = close;
+    rows.push({inc,left14,atmAdd,refill,out,morning,after,close,noAtm,diff:close-noAtm,kei,pend});
+  });
+  // 翌週の見通し（臨時集金なし）
+  let s2 = rows[6].close; const next = st.d.map((d,i)=>{ s2 = s2 + d.teirei*ratio - rows[i].out; return s2; });
+  const nMin = Math.min(...next), nMinDay = DAYS[next.indexOf(nMin)];
+  const short = Math.max(0, p.base - nMin), need = short > 0 ? ceilTo(short, p.rinji) : 0;
+  const sum = k => rows.reduce((a,r)=>a+r[k],0);
+  const tot = {teirei:st.d.reduce((a,d)=>a+d.teirei,0), rinji:st.d.reduce((a,d)=>a+d.rinji,0), cons:st.d.reduce((a,d)=>a+d.cons,0),
+    atm:st.d.reduce((a,d)=>a+d.atm,0), keiN:st.d.reduce((a,d)=>a+d.kei,0), x719:st.d.reduce((a,d)=>a+d.x719,0),
+    inc:sum('inc'), atmAdd:sum('atmAdd'), refill:sum('refill'), out:sum('out'), kei:sum('kei')};
+  const ok = Math.abs(tot.inc - (tot.kei + rows[6].pend + rows[6].close - p.start)) < 1e-6;
+  return {rows,next,nMin,nMinDay,short,need,tot,ok};
+}
+
+// ===== 画面づくり =====
+function renderParams(){
+  document.getElementById('params').innerHTML = PARAMS.map(([k,lab,note,u])=>
+    `<div class="param"><label for="p_${k}">${lab}<small>${note}</small></label>
+     <span class="unit"><input type="number" id="p_${k}" data-p="${k}" value="${st.p[k]}" step="any">${u}</span></div>`).join('');
+}
+function renderWeekInputs(){
+  const t = document.getElementById('week');
+  let h = `<tr><th class="grp" colspan="8">入力（黄色）</th><th class="grp" colspan="5">両替機・ATM・補充</th><th class="grp" colspan="4">金庫の100円玉</th><th class="grp" colspan="2">ATMなしと比較</th><th class="grp" colspan="2">売上計上（お札）</th></tr>
+  <tr><th>曜日</th><th>区分</th><th>定例<br>集金</th><th>臨時<br>集金</th><th>1日の<br>消費</th><th>ATM<br>使用</th><th>売上<br>計上日</th><th>719交換<br>(金庫から)</th>
+  <th>100円玉の<br>集金増加</th><th>718の<br>14時の残り</th><th>ATMで<br>増える</th><th>日中補充<br>の目安</th><th>金庫から<br>出る</th>
+  <th>朝</th><th>集金後</th><th>閉店後</th><th>判定</th><th>閉店後<br>(ATMなし)</th><th>ATMの<br>効果</th><th>計上額</th><th>計上待ち</th></tr>`;
+  st.d.forEach((d,i)=>{
+    h += `<tr data-i="${i}"><td class="day">${DAYS[i]}</td><td class="ev">${EVENTS[i]}</td>
+      <td class="inp"><input type="number" data-d="teirei" value="${d.teirei}" step="any"></td>
+      <td class="inp"><input type="number" data-d="rinji" value="${d.rinji}" step="any"></td>
+      <td class="inp"><input type="number" data-d="cons" value="${d.cons}" step="any"></td>
+      <td class="chk"><input type="checkbox" data-d="atm" ${d.atm?'checked':''} aria-label="${DAYS[i]}にATMを使う"></td>
+      <td class="chk"><input type="checkbox" data-d="kei" ${d.kei?'checked':''} aria-label="${DAYS[i]}に売上計上する"></td>
+      <td class="inp"><input type="number" data-d="x719" value="${d.x719}" step="any"></td>
+      <td class="c-inc"></td><td class="c-left"></td><td class="c-atm"></td><td class="c-ref"></td><td class="c-out"></td>
+      <td class="c-mo"></td><td class="c-af"></td><td class="c-cl stock"></td><td class="c-lv" style="text-align:center"></td>
+      <td class="c-na stock"></td><td class="c-df"></td><td class="c-kei"></td><td class="c-pend"></td></tr>`;
+  });
+  h += `<tr class="total"><td class="day">週合計</td><td class="ev">残高は最低値</td><td class="t-teirei"></td><td class="t-rinji"></td><td class="t-cons"></td><td class="t-atm" style="text-align:center"></td><td class="t-keiN" style="text-align:center"></td><td class="t-x719"></td>
+    <td class="t-inc"></td><td>-</td><td class="t-atmAdd"></td><td class="t-refill"></td><td class="t-out"></td><td>-</td><td>-</td><td class="t-min"></td><td class="t-lv" style="text-align:center"></td><td class="t-nmin"></td><td class="t-df"></td><td class="t-kei"></td><td class="t-pend"></td></tr>`;
+  t.innerHTML = h;
+}
+function renderScenInputs(){
+  const t = document.getElementById('scen');
+  const lab = [['we','土日の消費（1日）'],['fri','金曜の消費'],['wd','平日（月〜木）の消費'],['rs','土曜の臨時集金'],['ru','日曜の臨時集金'],['rw','水曜の臨時集金']];
+  let h = `<tr><th>パターン</th>${st.s.map(s=>`<th colspan="2">${esc(s.name)}</th>`).join('')}</tr>`;
+  lab.forEach(([k,l])=>{ h += `<tr><td style="text-align:left">${l}</td>${st.s.map((s,j)=>`<td class="inp" colspan="2" style="text-align:center"><input type="number" data-s="${j}" data-k="${k}" value="${s[k]}" step="any"></td>`).join('')}</tr>`; });
+  h += `<tr><td style="text-align:left">ATM1回で増える100円玉</td>${st.s.map((s,j)=>`<td colspan="2" class="s-atm${j}" style="text-align:center"></td>`).join('')}</tr>`;
+  h += `<tr><th>閉店後の金庫</th>${st.s.map(()=>'<th>ATMなし</th><th>ATMあり</th>').join('')}</tr>`;
+  ['土曜夜','日曜夜','月曜夜','火曜夜','水曜夜','木曜夜','金曜夜（翌週へ）','週の最低残高'].forEach((l,r)=>{
+    h += `<tr${r===7?' class="total"':''}><td style="text-align:left">${l}</td>${st.s.map((s,j)=>`<td class="s${j}-n${r}"></td><td class="s${j}-a${r}"></td>`).join('')}</tr>`;
+  });
+  h += `<tr class="total"><td style="text-align:left">ATMの効果（木曜夜の差）</td>${st.s.map((s,j)=>`<td colspan="2" class="s-eff${j}" style="text-align:center"></td>`).join('')}</tr>`;
+  t.innerHTML = h;
+}
+function scenCalc(s){
+  const p = st.p, share = p.share/100, by14 = p.by14/100, ratio = p.ratio/100, D = st.d;
+  const atm = p.m718 - Math.max(0, p.m718 - s.wd*share*by14);
+  const run = a => {
+    const v = []; let x = p.start;
+    x += (D[0].teirei + s.rs)*ratio - s.we; v.push(x);
+    x += s.ru*ratio - s.we; v.push(x);
+    x += -s.wd + a; v.push(x);
+    x += D[3].teirei*ratio - s.wd; v.push(x);
+    x += s.rw*ratio - s.wd; v.push(x);
+    x += -s.wd + a; v.push(x);
+    x += D[6].teirei*ratio - s.fri; v.push(x);
+    v.push(Math.min(...v)); return v;
+  };
+  return {atm, n:run(0), a:run(atm)};
+}
+function setCell(el, text, lv){ el.textContent = text; el.classList.remove('ok','warn','bad'); if(lv) el.classList.add(lv); }
+
+function update(){
+  const p = st.p, R = calc(), t = document.getElementById('week');
+  R.rows.forEach((r,i)=>{
+    const tr = t.querySelector(`tr[data-i="${i}"]`), q = c => tr.querySelector('.'+c);
+    q('c-inc').textContent = man(r.inc); q('c-left').textContent = man(r.left14); q('c-atm').textContent = manD(r.atmAdd);
+    setCell(q('c-ref'), manD(r.refill), r.refill > p.cap ? 'warn' : null);
+    q('c-out').textContent = man(r.out); q('c-mo').textContent = man(r.morning); q('c-af').textContent = man(r.after);
+    setCell(q('c-cl'), man(r.close), level(r.close,p));
+    q('c-lv').innerHTML = `<span class="badge ${level(r.close,p)}">${LV[level(r.close,p)]}</span>`;
+    setCell(q('c-na'), man(r.noAtm), level(r.noAtm,p));
+    q('c-df').textContent = sign(r.diff); q('c-kei').textContent = manD(r.kei); q('c-pend').textContent = manD(r.pend);
+  });
+  const T = R.tot, q = c => t.querySelector('.'+c);
+  q('t-teirei').textContent = man(T.teirei); q('t-rinji').textContent = man(T.rinji); q('t-cons').textContent = man(T.cons);
+  q('t-atm').textContent = T.atm + '回'; q('t-keiN').textContent = T.keiN + '回'; q('t-x719').textContent = man(T.x719);
+  q('t-inc').textContent = man(T.inc); q('t-atmAdd').textContent = manD(T.atmAdd); q('t-refill').textContent = manD(T.refill); q('t-out').textContent = man(T.out);
+  const minA = Math.min(...R.rows.map(r=>r.close)), minN = Math.min(...R.rows.map(r=>r.noAtm));
+  q('t-min').textContent = man(minA); q('t-lv').textContent = minA >= p.base ? '週間クリア' : '要調整';
+  q('t-nmin').textContent = man(minN); q('t-df').textContent = sign(R.rows[6].diff); q('t-kei').textContent = manD(T.kei); q('t-pend').textContent = manD(R.rows[6].pend);
+  document.getElementById('check').textContent = '検算（集金した売上 ＝ 計上したお札 ＋ 計上待ちのお札 ＋ 100円玉の増加）：' + (R.ok ? 'OK（一致）' : 'ずれあり');
+
+  // KPI
+  const last = R.rows[6];
+  const K = [
+    ['週の最低残高（ATMあり）', man(minA), true], ['週の最低残高（ATMなし）', man(minN)],
+    ['木曜夜の残高（ATMあり）', man(R.rows[5].close), true], ['木曜夜の残高（ATMなし）', man(R.rows[5].noAtm)],
+    ['ATMで増えた100円玉（週）', man(T.atmAdd)], ['売上計上するお札（週）', man(T.kei)],
+    ['翌週へ持ち越す100円玉', man(last.close), true], ['持ち越しのうち基準を超える分', sign(last.close - p.base)],
+    ['翌週の臨時集金の目安', R.need ? man(R.need) : '不要', true]
+  ];
+  document.getElementById('kpis').innerHTML = K.map(([k,v,m])=>`<div class="kpi${m?' main':''}"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+
+  // 翌週
+  let h = '<tr><th>曜日</th><th>定例集金</th><th>1日の消費</th><th>ATMで増える</th><th>金庫から出る</th><th>閉店後の金庫</th><th>判定</th></tr>';
+  R.next.forEach((v,i)=>{ const lv = level(v,p);
+    h += `<tr><td class="day">${DAYS[i]}</td><td>${man(st.d[i].teirei)}</td><td>${man(st.d[i].cons)}</td><td>${manD(R.rows[i].atmAdd)}</td><td>${man(R.rows[i].out)}</td><td class="stock ${lv}">${man(v)}</td><td style="text-align:center"><span class="badge ${lv}">${LV[lv]}</span></td></tr>`; });
+  document.getElementById('next').innerHTML = h;
+  document.getElementById('nextMsg').innerHTML = R.need
+    ? `翌週の最低は <b>${R.nMinDay}夜 ${man(R.nMin)}</b>（基準まで ${man(R.short)} 不足）。<b>${R.nMinDay}より前（土・日など）に臨時集金 ${man(R.need)}</b> を入れてください。`
+    : `翌週の最低は <b>${R.nMinDay}夜 ${man(R.nMin)}</b>。<b>臨時集金なしでも基準（${man(p.base)}）を保てます。</b>`;
+
+  // パターン比較
+  st.s.forEach((s,j)=>{
+    const c = scenCalc(s), sc = document.getElementById('scen');
+    sc.querySelector('.s-atm'+j).textContent = man(c.atm);
+    for(let r=0;r<8;r++){ setCell(sc.querySelector(`.s${j}-n${r}`), man(c.n[r]), level(c.n[r],p)); setCell(sc.querySelector(`.s${j}-a${r}`), man(c.a[r]), level(c.a[r],p)); }
+    sc.querySelector('.s-eff'+j).textContent = sign(c.a[5]-c.n[5]);
+  });
+  drawChart(R, p);
+}
+
+function drawChart(R, p){
+  const W = 640, H = 300, L = 52, Rr = 70, Tp = 16, B = 34;
+  const A = R.rows.map(r=>r.close), N = R.rows.map(r=>r.noAtm);
+  const all = A.concat(N, [p.base]);
+  let lo = Math.min(0, ...all), hi = Math.max(...all);
+  const step = hi - lo > 300 ? 100 : 50; hi = Math.ceil(hi/step)*step; lo = Math.floor(lo/step)*step;
+  const x = i => L + i*(W-L-Rr)/6, y = v => Tp + (hi - v)*(H-Tp-B)/(hi - lo || 1);
+  let g = '';
+  for(let v=lo; v<=hi+1e-9; v+=step) g += `<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#eef2f6"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#6b7785">${v}</text>`;
+  DAYS.forEach((d,i)=> g += `<text x="${x(i)}" y="${H-12}" text-anchor="middle" font-size="12" fill="#6b7785">${d}</text>`);
+  g += `<line x1="${L}" x2="${W-Rr}" y1="${y(p.base)}" y2="${y(p.base)}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/>`;
+  g += `<text x="${W-Rr+6}" y="${y(p.base)+4}" font-size="11" fill="#6b7785">基準 ${p.base}</text>`;
+  const line = (arr,c) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${arr.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+  const dots = (arr,c,nm) => arr.map((v,i)=>`<g><circle cx="${x(i)}" cy="${y(v)}" r="12" fill="transparent"><title>${DAYS[i]}夜 ${nm}：${man(v)}円</title></circle><circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="2" pointer-events="none"/></g>`).join('');
+  g += line(N,'var(--s2)') + line(A,'var(--s1)') + dots(N,'var(--s2)','ATMなし') + dots(A,'var(--s1)','ATMあり');
+  const la = y(A[6]), ln = y(N[6]), sep = Math.abs(la-ln) < 14 ? (la<ln ? [-7,7] : [7,-7]) : [0,0];
+  g += `<text x="${x(6)+10}" y="${la+4+sep[0]}" font-size="11" fill="#1f2d3d">あり ${r1(A[6])}</text><text x="${x(6)+10}" y="${ln+4+sep[1]}" font-size="11" fill="#1f2d3d">なし ${r1(N[6])}</text>`;
+  document.getElementById('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="閉店後の金庫100円玉ストックの推移">${g}</svg>`;
+}
+
+// ===== 入力の受け取り =====
+function num(v){ const n = parseFloat(v); return isFinite(n) ? n : 0; }
+document.addEventListener('input', e=>{
+  const el = e.target;
+  if(el.dataset.p){ st.p[el.dataset.p] = num(el.value); }
+  else if(el.dataset.d){ const i = +el.closest('tr').dataset.i; st.d[i][el.dataset.d] = el.type==='checkbox' ? (el.checked?1:0) : num(el.value); }
+  else if(el.dataset.s){ st.s[+el.dataset.s][el.dataset.k] = num(el.value); }
+  else return;
+  save(); update();
+});
+document.addEventListener('change', e=>{ if(e.target.type==='checkbox') e.target.dispatchEvent(new Event('input',{bubbles:true})); });
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(!confirm('入力を初期値に戻しますか？')) return;
+  st = clone(DEFAULTS); save(); init();
+});
+document.getElementById('printBtn').addEventListener('click', ()=>window.print());
+function init(){ renderParams(); renderWeekInputs(); renderScenInputs(); update(); }
+init();
+</script>
+</body>
+</html>
