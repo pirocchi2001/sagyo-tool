@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>JANバーコード付け（PDF読み取り）</title>
+<style>
+:root{--red:#dc4852;--yellow:#f4c13a;--teal:#36afbc;--green:#51ac41;--blue:#409edc;--ink:#1f2d3d;--sub:#6b7785;--line:#dde3ea;--bg:#ebf0f6;
+  --ok:#dcfce7;--fix:#dbeafe;--warn:#fef3c7;--bad:#fee2e2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#fff;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;
+  background:linear-gradient(90deg,var(--red) 0 20%,var(--yellow) 20% 40%,var(--teal) 40% 60%,var(--green) 60% 80%,var(--blue) 80% 100%)}
+.head-inner{max-width:1400px;margin:0 auto;padding:16px 20px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:600}
+header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a,.links button,.btn{font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
+.links a:hover,.links button:hover,.btn:hover{background:#f4f7fa}
+.links .home{color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.primary:hover{background:#2f8ccb}
+.btn:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1400px;margin:18px auto 40px;padding:0 16px;display:grid;gap:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{margin:0 0 4px;font-size:16px}
+.lead{margin:0 0 12px;font-size:13px;color:var(--sub);line-height:1.6}
+.drop{border:2px dashed #b9c6d4;border-radius:12px;padding:26px;text-align:center;background:#fbfcfe;cursor:pointer}
+.drop.over{background:#eaf4fc;border-color:var(--blue)}
+.drop b{font-size:16px}
+.drop small{display:block;color:var(--sub);margin-top:6px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px;font-size:13px;align-items:center}
+.opts label{display:flex;align-items:center;gap:6px}
+.opts select,.opts input[type=number]{font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
+.opts input[type=number]{width:64px}
+.progress{display:none;margin-top:14px}
+.progress.on{display:block}
+.bar{height:10px;background:#e7edf3;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .2s}
+.ptext{font-size:13px;color:var(--sub);margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.kpi .k{font-size:12px;color:var(--sub)}
+.kpi .v{font-size:22px;font-weight:700;margin-top:2px}
+.kpi.ok{border-left:5px solid var(--green)} .kpi.fix{border-left:5px solid var(--blue)}
+.kpi.warn{border-left:5px solid var(--yellow)} .kpi.bad{border-left:5px solid var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools .sp{flex:1}
+table.list{width:100%;border-collapse:collapse;font-size:13px}
+.list th,.list td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.list th{background:#f4f7fa;font-weight:600;white-space:nowrap}
+.list tr.ok td.st{background:var(--ok)} .list tr.fix td.st{background:var(--fix)}
+.list tr.warn td.st{background:var(--warn)} .list tr.bad td.st{background:var(--bad)}
+.list tr.off{opacity:.45}
+.list td.st{white-space:nowrap;font-weight:600;font-size:12px}
+.list .crop{max-height:34px;max-width:260px;border:1px solid var(--line);display:block;background:#fff}
+.list input.jan{font-family:Consolas,monospace;font-size:15px;width:150px;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.list input.jan.badv{border-color:var(--red);background:#fff5f5}
+.list .row-text{color:var(--sub);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .hint{font-size:11px;color:var(--red);margin-top:2px}
+.list .cand{font-size:11px;margin-top:2px}
+.list .cand button{font-size:11px;padding:1px 6px;margin-right:4px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer;font-family:Consolas,monospace}
+.mini{font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-family:inherit}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+.page{border:1px solid var(--line);border-radius:10px;padding:10px;background:#f7f9fb}
+.page .ph{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.page .ph b{flex:1}
+.page canvas{width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:block}
+.note{font-size:12px;color:var(--sub);line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2d3d;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:.95}
+.hidden{display:none!important}
+#printArea{display:none}
+@media print{
+  @page{margin:0}
+  body{background:#fff}
+  header,.wrap,.toast{display:none!important}
+  #printArea{display:block}
+  #printArea img{display:block;width:100%;page-break-after:always;break-after:page}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div>
+      <h1>JANバーコード付け（PDF読み取り）</h1>
+      <p>複合機で取り込んだPDFの表を文字認識し、JAN（13桁）の左にバーコードを付けたPDFを作ります</p>
+    </div>
+    <div class="links">
+      <a class="home" href="https://pirocchi2001.github.io/sagyo-tool/">← 作業ツール</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="panel">
+    <h2>① PDFを選ぶ</h2>
+    <p class="lead">複合機で読み取ったPDF（300〜400dpi推奨）をここに入れてください。ページの向きがバラバラでも自動で直します。<br>
+      読み取りはこのパソコンの中だけで行い、データはどこにも送信されません。</p>
+    <div class="drop" id="drop">
+      <b>📄 ここにPDFをドラッグ ／ クリックして選ぶ</b>
+      <small>JPG・PNGの画像も使えます（複数可）</small>
+      <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
+    </div>
+    <div class="opts">
+      <label>読み取り解像度
+        <select id="dpi"><option value="300" selected>300dpi（標準）</option><option value="400">400dpi（文字が小さいとき）</option></select></label>
+      <label>不備があった時の再読み取り
+        <input type="number" id="retry" min="2" max="10" value="6"> 回まで</label>
+      <label><input type="checkbox" id="dbl" checked> 正しく読めたJANも念のためもう一度確認</label>
+      <label>バーコードの幅 <input type="number" id="bcw" min="20" max="40" value="28"> mm</label>
+      <label>バーコードの高さ
+        <select id="bch"><option value="row" selected>元の行の高さに合わせる</option><option value="text">JANの文字の高さに合わせる</option></select></label>
+    </div>
+    <div class="progress" id="prog">
+      <div class="bar"><i id="pbar"></i></div>
+      <div class="ptext" id="ptext">準備中…</div>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="resPanel">
+    <h2>② 読み取り結果の確認</h2>
+    <p class="lead">赤・黄色の行は数字を見比べて直してください。13桁を入力するとその場でチェックデジットを確かめ、バーコードが入ります。JANでない数字は「対象外」にできます。</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="tools">
+      <label class="note"><input type="checkbox" id="onlyIssue"> 要確認の行だけ表示</label>
+      <span class="sp"></span>
+      <button class="btn" id="csvBtn">📊 JAN一覧（CSV）</button>
+    </div>
+    <div style="overflow-x:auto"><table class="list" id="list"></table></div>
+  </section>
+
+  <section class="panel hidden" id="prevPanel">
+    <h2>③ 完成プレビュー・出力</h2>
+    <p class="lead">余白を詰めて、JANの左にバーコードを入れた完成イメージです。確認できたらPDF出力か印刷をしてください。<br>
+      ページの向きが違うときは「↻ 回転」で読み直せます。</p>
+    <div class="tools">
+      <button class="btn primary" id="pdfBtn">⬇ PDFで保存</button>
+      <button class="btn" id="printBtn">🖨 印刷</button>
+      <span class="sp"></span>
+      <span class="note" id="outNote"></span>
+    </div>
+    <div class="pages" id="pages"></div>
+  </section>
+</div>
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script src="lib/tesseract.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script type="module">
+import * as pdfjsLib from './lib/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.mjs', location.href).href;
+
+const $ = id => document.getElementById(id);
+const LIB = new URL('./lib/', location.href).href;
+const toast = (m, ms=2600) => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'), ms); };
+
+/* ================= JAN（EAN-13） ================= */
+function checkDigit(d12){ let s=0; for(let i=0;i<12;i++) s += (+d12[i])*(i%2?3:1); return (10 - s%10)%10; }
+function validJan(s){ return /^\d{13}$/.test(s) && checkDigit(s) === +s[12]; }
+const L_CODE=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const R_CODE=L_CODE.map(c=>c.replace(/./g,b=>b==='0'?'1':'0'));
+const G_CODE=R_CODE.map(c=>c.split('').reverse().join(''));
+const PARITY=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function eanModules(jan){ // 95モジュールの0/1文字列
+  let m='101'; const p=PARITY[+jan[0]];
+  for(let i=1;i<=6;i++) m += (p[i-1]==='L'?L_CODE:G_CODE)[+jan[i]];
+  m+='01010';
+  for(let i=7;i<=12;i++) m += R_CODE[+jan[i]];
+  return m+'101';
+}
+function eanBars(jan){ // [開始モジュール, 幅] の一覧
+  const m=eanModules(jan), out=[]; let i=0;
+  while(i<m.length){ if(m[i]==='1'){ let j=i; while(j<m.length&&m[j]==='1') j++; out.push([i,j-i]); i=j; } else i++; }
+  return out;
+}
+const QUIET_L=11, QUIET_R=7, BC_MODULES=95+QUIET_L+QUIET_R;
+
+/* ================= 画像ユーティリティ ================= */
+function newCanvas(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h)); return c; }
+function scaled(src, maxSide){ const s=Math.min(1, maxSide/Math.max(src.width,src.height)); const c=newCanvas(src.width*s, src.height*s);
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(src,0,0,c.width,c.height); return {c,s}; }
+// 90°単位の回転＋細かい傾き補正（deg）を同時にかける
+function transform(src, rot90, skewDeg){
+  const a = (rot90*90 + skewDeg) * Math.PI/180;
+  const sw=src.width, sh=src.height, cos=Math.abs(Math.cos(a)), sin=Math.abs(Math.sin(a));
+  const c=newCanvas(sw*cos+sh*sin, sw*sin+sh*cos), g=c.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  g.translate(c.width/2,c.height/2); g.rotate(a); g.imageSmoothingQuality='high'; g.drawImage(src,-sw/2,-sh/2);
+  return c;
+}
+function grayData(c){ const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data, n=c.width*c.height, g=new Uint8Array(n);
+  for(let i=0;i<n;i++) g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000; return g; }
+function otsu(g){ const h=new Array(256).fill(0); for(const v of g) h[v]++; const n=g.length; let sum=0; for(let i=0;i<256;i++) sum+=i*h[i];
+  let sB=0,wB=0,best=0,th=128; for(let t=0;t<256;t++){ wB+=h[t]; if(!wB) continue; const wF=n-wB; if(!wF) break; sB+=t*h[t];
+    const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){best=v;th=t;} } return th; }
+// 傾き検出（-4°〜+4°、行の投影のくっきり具合で判定）
+function detectSkew(c){
+  const {c:sm}=scaled(c,1100), g=grayData(sm), w=sm.width, h=sm.height, th=Math.min(otsu(g),170), pts=[];
+  for(let y=0;y<h;y+=1) for(let x=0;x<w;x+=2) if(g[y*w+x]<th) pts.push(x-w/2, y-h/2);
+  if(pts.length<200) return 0;
+  let best=-1, bestA=0;
+  for(let deg=-4; deg<=4.001; deg+=0.2){
+    const a=deg*Math.PI/180, sn=Math.sin(a), cs=Math.cos(a), off=h, hist=new Float64Array(h*2+w);
+    for(let i=0;i<pts.length;i+=2){ const yy=Math.round(-pts[i]*sn + pts[i+1]*cs + off); if(yy>=0&&yy<hist.length) hist[yy]++; }
+    let s=0; for(let i=1;i<hist.length;i++){ const d=hist[i]-hist[i-1]; s+=d*d; }
+    if(s>best){best=s;bestA=deg;}
+  }
+  return -bestA; // 画像に掛ける補正角
+}
+
+/* ================= OCR ワーカー ================= */
+let wMain=null, wDigit=null;
+const workerOpts = { workerPath: LIB+'worker.min.js', corePath: LIB, langPath: LIB+'lang', gzip:true };
+async function ensureWorkers(){
+  if(!wMain){ setP(null,'文字認識の準備中…（初回は30秒ほどかかります）');
+    wMain = await Tesseract.createWorker(['jpn','eng'], 1, workerOpts);
+    await wMain.setParameters({ tessedit_pageseg_mode:'6', preserve_interword_spaces:'1' }); }
+  if(!wDigit){ wDigit = await Tesseract.createWorker('eng', 1, workerOpts);
+    await wDigit.setParameters({ tessedit_char_whitelist:'0123456789', tessedit_pageseg_mode:'7' }); }
+}
+
+/* ================= 状態 ================= */
+const S = { name:'', srcs:[], pages:[] }; // srcs: 元画像canvas, pages: 解析結果
+let busy=false;
+
+function setP(frac, text){ $('prog').classList.add('on'); if(frac!=null) $('pbar').style.width=(frac*100).toFixed(1)+'%'; if(text) $('ptext').textContent=text; }
+
+/* ================= ファイル読み込み ================= */
+const drop=$('drop');
+drop.onclick=()=>$('file').click();
+$('file').onchange=e=>{ if(e.target.files.length) start([...e.target.files]); e.target.value=''; };
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over'); if(e.dataTransfer.files.length) start([...e.dataTransfer.files]);};
+
+async function loadSources(files){
+  const dpi=+$('dpi').value, out=[];
+  for(const f of files){
+    if(f.type==='application/pdf' || /\.pdf$/i.test(f.name)){
+      const pdf = await pdfjsLib.getDocument({data: await f.arrayBuffer()}).promise;
+      for(let p=1;p<=pdf.numPages;p++){
+        setP(null, `PDFを画像にしています… ${p} / ${pdf.numPages}ページ`);
+        const page=await pdf.getPage(p), vp=page.getViewport({scale:dpi/72});
+        const c=newCanvas(vp.width,vp.height), g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+        await page.render({canvasContext:g, viewport:vp}).promise;
+        out.push({canvas:c, pxPerMm: dpi/25.4});
+      }
+    } else if(f.type.startsWith('image/')){
+      const bmp=await createImageBitmap(f), c=newCanvas(bmp.width,bmp.height); c.getContext('2d').drawImage(bmp,0,0);
+      out.push({canvas:c, pxPerMm: Math.min(c.width,c.height)/210}); // A4の短辺と仮定
+    }
+  }
+  return out;
+}
+
+async function start(files){
+  if(busy){ toast('読み取り中です。終わるまでお待ちください'); return; }
+  busy=true;
+  try{
+    S.name = files[0].name.replace(/\.[^.]+$/,'');
+    S.srcs = await loadSources(files);
+    if(!S.srcs.length){ toast('PDFまたは画像を選んでください'); return; }
+    await ensureWorkers();
+    S.pages=[];
+    for(let i=0;i<S.srcs.length;i++) S.pages[i]=await analyzePage(i, null);
+    setP(1, `完了：${S.srcs.length}ページを読み取りました`);
+    renderAll();
+  }catch(err){ console.error(err); setP(null,'エラー：'+err.message); toast('読み取りに失敗しました：'+err.message, 5000); }
+  finally{ busy=false; }
+}
+
+/* ================= 1ページの解析 ================= */
+const pf = (i,n,a,b)=> (i + a + b*(1-a))/n; // 進捗の計算用
+
+async function analyzePage(idx, forceRot){
+  const n=S.srcs.length, src=S.srcs[idx];
+  const tag=`${idx+1} / ${n}ページ`;
+  // 1) 向きの判定（0°→だめなら90/180/270°を試す）
+  let rot = forceRot;
+  if(rot==null){
+    setP(pf(idx,n,0,0), `${tag}：ページの向きを調べています…`);
+    const {c:small}=scaled(src.canvas,1400);
+    const score=async r=>{ const {data}=await wMain.recognize(transform(small,r,0));
+      let good=0,conf=0,cnt=0; for(const w of data.words){ const t=w.text.trim(); if(!t) continue; cnt++; conf+=w.confidence; if(w.confidence>=75) good+=t.length; }
+      return {good, mean: cnt?conf/cnt:0}; };
+    const s0=await score(0);
+    rot=0;
+    if(!(s0.good>=30 && s0.mean>=72)){
+      let best=s0.good;
+      for(const r of [1,2,3]){ const s=await score(r); if(s.good>best*1.15){best=s.good; rot=r;} }
+    }
+  }
+  // 2) 傾き補正
+  setP(pf(idx,n,0.15,0), `${tag}：傾きを補正しています…`);
+  const rough=transform(src.canvas, rot, 0);
+  const skew=detectSkew(rough);
+  const img = Math.abs(skew)>=0.15 ? transform(src.canvas, rot, skew) : rough;
+  // 3) ページ全体を文字認識
+  setP(pf(idx,n,0.25,0), `${tag}：文字を読み取っています…`);
+  const {data}=await wMain.recognize(img);
+  const words=data.words.filter(w=>w.text.trim() && w.confidence>5).map(w=>({text:w.text.trim(), conf:w.confidence, ...w.bbox}));
+  const rows=groupRows(words);
+  // 4) 各行からJAN候補を探す
+  const cands=[];
+  rows.forEach((r,ri)=>findJanCandidates(r).forEach(c=>{ c.row=ri; cands.push(c); }));
+  // 5) チェックデジット確認・不備は複数回読み直し
+  const gimg=img; let k=0;
+  for(const c of cands){
+    k++; setP(pf(idx,n,0.7,k/Math.max(1,cands.length)*0.99), `${tag}：JANを確認しています… ${k} / ${cands.length}`);
+    await verifyCandidate(c, gimg, rows[c.row]);
+  }
+  const page={ idx, rot, skew, img, pxPerMm:src.pxPerMm, words, rows, jans:cands };
+  layoutPage(page);
+  return page;
+}
+
+// 単語を行にまとめる（少しの傾きにも追従）
+function groupRows(words){
+  const hs=words.map(w=>w.y1-w.y0).sort((a,b)=>a-b), medH=hs[Math.floor(hs.length/2)]||20;
+  const ws=[...words].sort((a,b)=>a.x0-b.x0), rows=[];
+  for(const w of ws){
+    const cy=(w.y0+w.y1)/2; let best=null, bd=1e9;
+    for(const r of rows){ const last=r.words[r.words.length-1]; if(last.x1 > w.x0 + medH*0.5) continue;
+      const d=Math.abs(cy - (last.y0+last.y1)/2); if(d<bd){bd=d;best=r;} }
+    if(best && bd < medH*0.55) best.words.push(w); else rows.push({words:[w]});
+  }
+  for(const r of rows){ r.y0=Math.min(...r.words.map(w=>w.y0)); r.y1=Math.max(...r.words.map(w=>w.y1)); r.cy=(r.y0+r.y1)/2;
+    r.h=median(r.words.map(w=>w.y1-w.y0)); r.text=rowText(r.words, medH); }
+  rows.sort((a,b)=>a.cy-b.cy);
+  return rows;
+}
+const median=a=>{ const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]||0; };
+const CJK=/[　-ヿ㐀-鿿＀-￯]/;
+function rowText(ws, medH){
+  let s='', prev=null;
+  for(const w of ws){
+    if(prev){ const gap=w.x0-prev.x1;
+      if(gap>medH*1.5) s+='　｜　'; else if(!(CJK.test(prev.text.slice(-1)) && CJK.test(w.text[0]))) s+=' '; }
+    s+=w.text; prev=w;
+  }
+  return s;
+}
+
+// 数字と間違えやすい文字
+const CONF_MAP={O:'0',o:'0',Q:'0',D:'0',U:'0','〇':'0',I:'1',l:'1','|':'1','!':'1',i:'1',']':'1','[':'1',Z:'2',z:'2',S:'5',s:'5',B:'8',G:'6',b:'6',g:'9',q:'9',T:'7'};
+function toDigits(t){ return t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/./g,c=>CONF_MAP[c]??c); }
+function findJanCandidates(row){
+  // 単語ごとに「数字のかたまり」を取り出し、近いものはつなげる
+  const pieces=[];
+  for(const w of row.words){
+    const t=toDigits(w.text), re=/[0-9][0-9\-\s.]*[0-9]|[0-9]/g; let m;
+    while((m=re.exec(t))){
+      const raw=w.text.substr(m.index, m[0].length);
+      const realDigits=(raw.match(/[0-9０-９]/g)||[]).length, dg=m[0].replace(/\D/g,'');
+      if(dg.length<2 && realDigits<1) continue;
+      if(realDigits < dg.length*0.5) continue;
+      const cw=(w.x1-w.x0)/Math.max(1,w.text.length);
+      pieces.push({d:dg, x0:w.x0+m.index*cw, x1:w.x0+(m.index+m[0].length)*cw, y0:w.y0, y1:w.y1, conf:w.conf,
+        atStart:m.index===0, atEnd:m.index+m[0].length===t.length});
+    }
+  }
+  const groups=[]; let cur=null;
+  for(const p of pieces){
+    if(cur && p.atStart && cur.last.atEnd && p.x0-cur.x1 < row.h*0.9 && cur.d.length+p.d.length<=15){
+      cur.d+=p.d; cur.x1=p.x1; cur.y0=Math.min(cur.y0,p.y0); cur.y1=Math.max(cur.y1,p.y1); cur.conf=Math.min(cur.conf,p.conf); cur.last=p;
+    } else { cur={d:p.d,x0:p.x0,x1:p.x1,y0:p.y0,y1:p.y1,conf:p.conf,last:p}; groups.push(cur); }
+  }
+  const out=[];
+  for(const g of groups){
+    if(g.d.length>=12 && g.d.length<=14) out.push({first:g.d, x0:g.x0, x1:g.x1, y0:g.y0, y1:g.y1, conf:g.conf});
+    else if(g.d.length>14){ // 他の数字とくっついた場合：正しい13桁が1つだけ見つかれば候補
+      const hits=[]; for(let i=0;i+13<=g.d.length;i++){ const s=g.d.substr(i,13); if(validJan(s)&&/^4[59]/.test(s)) hits.push(s); }
+      if(hits.length===1) out.push({first:hits[0], x0:g.x0, x1:g.x1, y0:g.y0, y1:g.y1, conf:g.conf});
+    }
+  }
+  return out;
+}
+
+// 数字部分だけ切り出して前処理（拡大・二値化など）
+function cropVariant(img, box, v){
+  const W=box.x1-box.x0, H=box.y1-box.y0, c=newCanvas(W*v.s+40, H*v.s+40), g=c.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.imageSmoothingQuality='high';
+  g.drawImage(img, box.x0, box.y0, W, H, 20, 20, W*v.s, H*v.s);
+  if(v.mode==='gray') return c;
+  const id=g.getImageData(0,0,c.width,c.height), d=id.data, gr=grayData(c);
+  const th = v.mode==='otsu' ? otsu(gr)+(v.adj||0) : v.t;
+  let bin=new Uint8Array(gr.length); for(let i=0;i<gr.length;i++) bin[i]=gr[i]<th?1:0;
+  if(v.morph){ // 1px 太らせる(dilate) / 細らせる(erode)
+    const w=c.width,h=c.height,nb=new Uint8Array(bin.length);
+    for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){ const i=y*w+x;
+      const s=bin[i]+bin[i-1]+bin[i+1]+bin[i-w]+bin[i+w];
+      nb[i] = v.morph==='dil' ? (s>0?1:0) : (s===5?1:0); }
+    bin=nb;
+  }
+  for(let i=0;i<bin.length;i++){ const val=bin[i]?0:255; d[i*4]=d[i*4+1]=d[i*4+2]=val; d[i*4+3]=255; }
+  g.putImageData(id,0,0); return c;
+}
+const VARIANTS=[
+  {s:2, mode:'otsu'}, {s:3, mode:'otsu'}, {s:2, mode:'gray'}, {s:3, mode:'otsu', morph:'dil'},
+  {s:4, mode:'otsu', adj:-20}, {s:2.5, mode:'thr', t:150}, {s:3, mode:'otsu', morph:'ero'}, {s:1.5, mode:'gray'},
+  {s:3.5, mode:'thr', t:110}, {s:2, mode:'otsu', adj:25}
+];
+
+async function verifyCandidate(c, img, row){
+  // 切り出し範囲：両隣の単語に食い込まない範囲で少し広め
+  const h=Math.max(row.h, c.y1-c.y0);
+  let left=c.x0-h*0.9, right=c.x1+h*0.9;
+  for(const w of row.words){ if(w.x1<=c.x0+1) left=Math.max(left,(w.x1+c.x0)/2); if(w.x0>=c.x1-1) right=Math.min(right,(w.x0+c.x1)/2); }
+  const box={x0:Math.max(0,Math.floor(left)), x1:Math.min(img.width,Math.ceil(right)),
+             y0:Math.max(0,Math.floor(c.y0-h*0.35)), y1:Math.min(img.height,Math.ceil(c.y1+h*0.35))};
+  c.box=box; c.rowText=row.text; c.cy=(c.y0+c.y1)/2; c.h=h;
+  { const pv=newCanvas(box.x1-box.x0, box.y1-box.y0); pv.getContext('2d').drawImage(img, box.x0,box.y0,pv.width,pv.height,0,0,pv.width,pv.height);
+    const {c:sm}=scaled(pv, 520); c.crop=sm.toDataURL('image/png'); }
+
+  const votes={}, reads=[];
+  const add=(s,w=1)=>{ if(validJan(s)) votes[s]=(votes[s]||0)+w; };
+  const firstOk=c.first.length===13 && validJan(c.first);
+  if(firstOk) add(c.first);
+  const maxTry=+$('retry').value||6, dbl=$('dbl').checked;
+  const need = firstOk ? (dbl?2:1) : 2;  // 何回同じ結果が出れば確定か
+  let tries=0;
+  const top=()=>Object.entries(votes).sort((a,b)=>b[1]-a[1]);
+  if(!(firstOk && !dbl)){
+    for(const v of VARIANTS.slice(0, firstOk ? 2 : maxTry)){
+      tries++;
+      const {data}=await wDigit.recognize(cropVariant(img, box, v));
+      const d=data.text.replace(/\D/g,''); reads.push(d);
+      if(d.length===13) add(d);
+      else if(d.length===14){ const ok=[]; for(let i=0;i<14;i++){ const s=d.slice(0,i)+d.slice(i+1); if(validJan(s)) ok.push(s);} if(ok.length===1) add(ok[0],0.5); }
+      const t=top(); if(t.length && t[0][1]>=need && (t.length<2 || t[1][1]<t[0][1])) break;
+    }
+  }
+  const t=top();
+  c.reads=reads; c.tries=tries; c.cands=t.map(x=>x[0]);
+  if(!t.length){ c.jan=c.first.length===13?c.first:''; c.status='bad'; }
+  else if(t.length>1 && t[1][1]===t[0][1]){ c.jan=t[0][0]; c.status='warn'; }
+  else {
+    c.jan=t[0][0];
+    if(firstOk && c.jan===c.first) c.status = (t[0][1]>=need || t.length===1) ? 'ok' : 'warn';
+    else c.status = t[0][1]>=1.5 ? 'fix' : 'warn';
+  }
+  c.auto=c.status; c.off=false;
+}
+
+/* ================= 完成ページのレイアウト ================= */
+// 余白を詰め、JAN列の左にバーコード用のすき間を入れる
+function layoutPage(p){
+  const img=p.img, ppm=p.pxPerMm;
+  // 内容の範囲（文字のある範囲＋少し）
+  const ws=p.words.filter(w=>w.conf>30 && (w.x1-w.x0)>2);
+  let x0=Math.min(...ws.map(w=>w.x0)), x1=Math.max(...ws.map(w=>w.x1)), y0=Math.min(...ws.map(w=>w.y0)), y1=Math.max(...ws.map(w=>w.y1));
+  if(!ws.length){ x0=0;y0=0;x1=img.width;y1=img.height; }
+  const pad=ppm*4;
+  p.trim={x0:Math.max(0,x0-pad), y0:Math.max(0,y0-pad), x1:Math.min(img.width,x1+pad), y1:Math.min(img.height,y1+pad)};
+  // JANの列をまとめる（2段組などにも対応）
+  const js=p.jans.filter(j=>!j.off).sort((a,b)=>a.x0-b.x0), groups=[];
+  for(const j of js){ const g=groups[groups.length-1]; if(g && j.x0 < g.maxX0 + (j.x1-j.x0)*0.8){ g.items.push(j); g.maxX0=Math.max(g.maxX0,j.x0); g.minX0=Math.min(g.minX0,j.x0);} else groups.push({items:[j],minX0:j.x0,maxX0:j.x0}); }
+  // 切れ目：JAN左端の少し左で、文字の少ない縦線を探す
+  const gray=grayData(img), W=img.width;
+  const inkCol=x=>{ let s=0; for(let y=Math.floor(p.trim.y0); y<p.trim.y1; y+=2) if(gray[y*W+x]<140) s++; return s; };
+  p.splits=groups.map(g=>{
+    const h=median(g.items.map(j=>j.h)); let bx=Math.round(g.minX0-h*0.25), best=1e9, bestX=bx;
+    for(let x=bx; x>Math.max(p.trim.x0, g.minX0-h*1.6); x--){ const s=inkCol(x); if(s<best){best=s;bestX=x;} if(s===0) break; }
+    g.items.forEach(j=>j.group=g); g.x=bestX; return g;
+  });
+  p.splits.forEach((g,k)=>g.k=k);
+  renderPage(p);
+}
+function gapPx(p){ return +$('bcw').value/95*BC_MODULES*p.pxPerMm + p.pxPerMm*2; }
+
+// 白黒レーザー向け：グレースケール化し、紙地の薄いグレーは白に、文字はくっきり黒に
+function toMono(c){
+  const g=c.getContext('2d'), id=g.getImageData(0,0,c.width,c.height), d=id.data;
+  const LO=60, HI=205; // HI以上は紙（白）、LO以下は真っ黒
+  for(let i=0;i<d.length;i+=4){
+    let v=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;
+    v = v>=HI ? 255 : v<=LO ? 0 : (v-LO)/(HI-LO)*255;
+    d[i]=d[i+1]=d[i+2]=v;
+  }
+  g.putImageData(id,0,0);
+}
+function renderPage(p){
+  const img=p.img, tr=p.trim, gap=gapPx(p), xs=[tr.x0, ...p.splits.map(g=>g.x), tr.x1];
+  const cw=(tr.x1-tr.x0)+gap*p.splits.length, ch=tr.y1-tr.y0;
+  const c=newCanvas(cw,ch), g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cw,ch);
+  for(let k=0;k<xs.length-1;k++){ const sx=xs[k], sw=xs[k+1]-xs[k]; if(sw<=0) continue;
+    g.drawImage(img, sx, tr.y0, sw, ch, sx-tr.x0+gap*k, 0, sw, ch); }
+  toMono(c);
+  p.comp=c; p.gap=gap;
+  // バーコード（行の間隔に合わせた高さ）
+  const centers=p.rows.map(r=>r.cy).sort((a,b)=>a-b);
+  p.codes=[];
+  for(const j of p.jans){ if(j.off || !j.group) continue;
+    let pitch=1e9; for(const y of centers){ const d=Math.abs(y-j.cy); if(d>1) pitch=Math.min(pitch,d); }
+    if(pitch===1e9) pitch=j.h*3;
+    // 高さは元データに準じる：行の高さ（行間）いっぱい、またはJANの文字の高さ
+    const textH=j.y1-j.y0;
+    const bh = $('bch').value==='text' ? textH : Math.max(textH, pitch*0.88);
+    const mod=+$('bcw').value/95*p.pxPerMm;
+    const gx = j.group.x - tr.x0 + gap*j.group.k;            // すき間の左端
+    const x = gx + (gap - BC_MODULES*mod)/2 + QUIET_L*mod;     // バーの開始位置
+    const y = j.cy - tr.y0 - bh/2;
+    p.codes.push({j, x, y, mod, bh, ok: validJan(j.jan)});
+  }
+  return c;
+}
+function drawPreview(p, cv, forPrint){
+  cv.width=p.comp.width; cv.height=p.comp.height; const g=cv.getContext('2d');
+  g.drawImage(p.comp,0,0);
+  for(const b of p.codes){
+    if(b.ok){ g.fillStyle='#000'; for(const [s,w] of eanBars(b.j.jan)) g.fillRect(b.x+s*b.mod, b.y, w*b.mod, b.bh); }
+    else if(!forPrint){ g.strokeStyle='#dc4852'; g.lineWidth=p.pxPerMm*0.6; g.setLineDash([p.pxPerMm*1.5,p.pxPerMm]); g.strokeRect(b.x, b.y, 95*b.mod, b.bh); g.setLineDash([]);
+      g.fillStyle='#dc4852'; g.font=`bold ${Math.round(b.bh*0.5)}px sans-serif`; g.textBaseline='middle'; g.fillText('要確認', b.x+b.mod*8, b.y+b.bh/2); }
+  }
+}
+
+/* ================= 画面表示 ================= */
+const ST_LABEL={ok:'✔ OK',fix:'✔ 再読取で修正',warn:'⚠ 念のため確認',bad:'✖ 要確認',man:'✎ 手入力'};
+function allJans(){ return S.pages.flatMap(p=>p.jans.map(j=>({p,j}))); }
+function renderAll(){ renderList(); renderPages(); }
+
+function renderKpis(){
+  const a=allJans().filter(x=>!x.j.off), cnt=s=>a.filter(x=>x.j.status===s).length;
+  const bad=a.filter(x=>!validJan(x.j.jan)).length;
+  $('kpis').innerHTML=`
+    <div class="kpi"><div class="k">ページ</div><div class="v">${S.pages.length}</div></div>
+    <div class="kpi"><div class="k">JAN（バーコード）</div><div class="v">${a.length-bad}</div></div>
+    <div class="kpi ok"><div class="k">一発OK</div><div class="v">${cnt('ok')}</div></div>
+    <div class="kpi fix"><div class="k">再読取で修正・手入力</div><div class="v">${cnt('fix')+cnt('man')}</div></div>
+    <div class="kpi warn"><div class="k">念のため確認</div><div class="v">${cnt('warn')}</div></div>
+    <div class="kpi bad"><div class="k">要確認（未入力）</div><div class="v">${bad}</div></div>`;
+  $('outNote').textContent = bad ? `※ 要確認が${bad}件あります（その行はバーコードなしで出力されます）` : '';
+}
+function renderList(){
+  $('resPanel').classList.remove('hidden');
+  const only=$('onlyIssue').checked, tb=$('list');
+  tb.innerHTML='<tr><th>ページ</th><th>状態</th><th>読み取った画像</th><th>JAN（13桁）</th><th>行の内容</th><th></th></tr>';
+  for(const {p,j} of allJans()){
+    if(only && !j.off && j.status==='ok') continue;
+    const tr=document.createElement('tr');
+    const cls=j.off?'off':(validJan(j.jan)?j.status==='man'?'fix':j.status:'bad');
+    tr.className=cls;
+    tr.innerHTML=`<td>${p.idx+1}</td><td class="st"></td><td><img class="crop" alt=""></td>
+      <td><input class="jan" maxlength="13" inputmode="numeric"><div class="hint"></div><div class="cand"></div></td>
+      <td><div class="row-text"></div></td><td><button class="mini off-btn"></button></td>`;
+    tr.querySelector('.crop').src=j.crop;
+    tr.querySelector('.row-text').textContent=j.rowText; tr.querySelector('.row-text').title=j.rowText;
+    const inp=tr.querySelector('input'), hint=tr.querySelector('.hint'), st=tr.querySelector('.st'), cand=tr.querySelector('.cand');
+    const upd=()=>{
+      const v=inp.value; const ok=validJan(v);
+      inp.classList.toggle('badv', !ok);
+      hint.textContent = ok ? '' : (/^\d{12}$/.test(v) ? `13桁目（チェックデジット）は ${checkDigit(v)} のはずです` :
+        /^\d{13}$/.test(v) ? `チェックデジットが合いません（正しくは …${checkDigit(v)}）` : `${v.replace(/\D/g,'').length}桁です（13桁を入力）`);
+      st.textContent = j.off ? '対象外' : (ok ? ST_LABEL[j.status==='bad'?'man':j.status] : ST_LABEL.bad);
+    };
+    inp.value=j.jan; upd();
+    if(j.status==='warn' && j.cands.length>1){ cand.innerHTML='候補：'; j.cands.slice(0,3).forEach(s=>{ const b=document.createElement('button'); b.textContent=s; b.onclick=()=>{inp.value=s; inp.dispatchEvent(new Event('change'));}; cand.appendChild(b); }); }
+    inp.oninput=()=>{ inp.value=inp.value.replace(/\D/g,''); upd(); };
+    inp.onchange=()=>{ j.jan=inp.value; if(validJan(j.jan)) j.status = (j.jan===j.first && j.auto!=='bad') ? j.auto : 'man'; else j.status='bad';
+      upd(); tr.className = validJan(j.jan)?(j.status==='man'?'fix':j.status):'bad'; refreshPage(p); renderKpis(); };
+    const ob=tr.querySelector('.off-btn'); ob.textContent=j.off?'戻す':'対象外';
+    ob.onclick=()=>{ j.off=!j.off; layoutPage(p); renderList(); renderPages(); };
+    tb.appendChild(tr);
+  }
+  renderKpis();
+}
+$('onlyIssue').onchange=renderList;
+
+function renderPages(){
+  $('prevPanel').classList.remove('hidden');
+  const box=$('pages'); box.innerHTML='';
+  for(const p of S.pages){
+    const d=document.createElement('div'); d.className='page';
+    d.innerHTML=`<div class="ph"><b>${p.idx+1}ページ</b><span class="note">JAN ${p.jans.filter(j=>!j.off).length}件</span>
+      <button class="mini rot">↻ 回転して読み直す</button></div><canvas></canvas>`;
+    p.cv=d.querySelector('canvas'); drawPreview(p, p.cv);
+    d.querySelector('.rot').onclick=()=>rotatePage(p);
+    box.appendChild(d);
+  }
+}
+function refreshPage(p){ renderPage(p); if(p.cv) drawPreview(p, p.cv); }
+$('bcw').onchange=$('bch').onchange=()=>{ S.pages.forEach(p=>refreshPage(p)); };
+
+async function rotatePage(p){
+  if(busy) return; busy=true;
+  try{ const np=await analyzePage(p.idx, (p.rot+1)%4); S.pages[p.idx]=np; setP(1,`${p.idx+1}ページを読み直しました`); renderAll(); }
+  catch(e){ toast('読み直しに失敗しました：'+e.message); } finally{ busy=false; }
+}
+
+/* ================= 出力 ================= */
+const A4={w:210,h:297}, MARGIN=6;
+function pageFit(p){
+  const wmm=p.comp.width/p.pxPerMm, hmm=p.comp.height/p.pxPerMm, land = wmm>hmm*1.05;
+  const PW=land?A4.h:A4.w, PH=land?A4.w:A4.h;
+  const f=Math.min(1, (PW-MARGIN*2)/wmm, (PH-MARGIN*2)/hmm);
+  return {land, PW, PH, f, wmm, hmm, ox:(PW-wmm*f)/2, oy:MARGIN};
+}
+function checkBeforeOut(){
+  if(!S.pages.length){ toast('先にPDFを読み取ってください'); return false; }
+  const bad=allJans().filter(x=>!x.j.off && !validJan(x.j.jan)).length;
+  if(bad && !confirm(`要確認のJANが${bad}件あります。その行はバーコードなしで出力します。続けますか？`)) return false;
+  return true;
+}
+$('pdfBtn').onclick=()=>{
+  if(!checkBeforeOut()) return;
+  const { jsPDF }=window.jspdf; let doc=null, minMod=99;
+  for(const p of S.pages){
+    const L=pageFit(p), k=L.f/p.pxPerMm; // px → mm
+    if(!doc) doc=new jsPDF({orientation:L.land?'l':'p', unit:'mm', format:'a4', compress:true});
+    else doc.addPage('a4', L.land?'l':'p');
+    doc.addImage(p.comp.toDataURL('image/jpeg',0.88), 'JPEG', L.ox, L.oy, L.wmm*L.f, L.hmm*L.f, undefined, 'FAST');
+    doc.setFillColor(0,0,0);
+    for(const b of p.codes){ if(!b.ok) continue; minMod=Math.min(minMod, b.mod*k);
+      for(const [s,w] of eanBars(b.j.jan)) doc.rect(L.ox+(b.x+s*b.mod)*k, L.oy+b.y*k, w*b.mod*k, b.bh*k, 'F'); }
+  }
+  doc.save(`${S.name}_JANバーコード付き.pdf`);
+  toast(minMod<0.24 ? 'PDFを保存しました（縮小されたためバーコードが細めです。読めない時はバーコード幅を広げてください）' : 'PDFを保存しました');
+};
+$('printBtn').onclick=()=>{
+  if(!checkBeforeOut()) return;
+  const area=$('printArea'); area.innerHTML='';
+  const st=document.createElement('style'); let land=null;
+  for(const p of S.pages){
+    const L=pageFit(p); if(land===null) land=L.land;
+    // A4の比率の画像を作って印刷（ページごとの縦横はPDF保存の方が確実）
+    const c=newCanvas(L.PW*p.pxPerMm, L.PH*p.pxPerMm); const g=c.getContext('2d');
+    g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+    const tmp=newCanvas(p.comp.width,p.comp.height); drawPreview(p,tmp,true);
+    g.drawImage(tmp, L.ox*p.pxPerMm, L.oy*p.pxPerMm, L.wmm*L.f*p.pxPerMm, L.hmm*L.f*p.pxPerMm);
+    const im=new Image(); im.src=c.toDataURL('image/jpeg',0.92); area.appendChild(im);
+  }
+  st.textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:0}`; area.appendChild(st);
+  setTimeout(()=>window.print(), 300);
+};
+$('csvBtn').onclick=()=>{
+  const rows=[['ページ','JAN','状態','行の内容']];
+  for(const {p,j} of allJans()) if(!j.off) rows.push([p.idx+1, j.jan, validJan(j.jan)?ST_LABEL[j.status==='bad'?'man':j.status].replace(/^[^ ]+ /,''):'要確認', j.rowText]);
+  const csv='﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`${S.name}_JAN一覧.csv`; a.click();
+};
+</script>
+</body>
+</html>
