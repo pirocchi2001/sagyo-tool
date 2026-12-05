@@ -13,72 +13,86 @@ body{margin:0;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif;backgr
 header{background:#fff;position:relative}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;
   background:linear-gradient(90deg,var(--red) 0 20%,var(--yellow) 20% 40%,var(--teal) 40% 60%,var(--green) 60% 80%,var(--blue) 80% 100%)}
-.head-inner{max-width:1400px;margin:0 auto;padding:16px 20px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.head-inner{max-width:1100px;margin:0 auto;padding:16px 20px 21px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 header h1{margin:0;font-size:22px;font-weight:600}
 header p{margin:3px 0 0;font-size:13px;color:var(--sub)}
-.links{display:flex;gap:8px;flex-wrap:wrap}
-.links a,.links button,.btn{font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
-.links a:hover,.links button:hover,.btn:hover{background:#f4f7fa}
-.links .home{color:var(--blue)}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
-.btn.primary:hover{background:#2f8ccb}
-.btn:disabled{opacity:.45;cursor:default}
-.wrap{max-width:1400px;margin:18px auto 40px;padding:0 16px;display:grid;gap:16px}
+.home{font-size:13px;color:var(--blue);text-decoration:none;white-space:nowrap}
+.wrap{max-width:1100px;margin:18px auto 40px;padding:0 16px;display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}
 .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
-.panel h2{margin:0 0 4px;font-size:16px}
-.lead{margin:0 0 12px;font-size:13px;color:var(--sub);line-height:1.6}
-.drop{border:2px dashed #b9c6d4;border-radius:12px;padding:26px;text-align:center;background:#fbfcfe;cursor:pointer}
-.drop.over{background:#eaf4fc;border-color:var(--blue)}
-.drop b{font-size:16px}
-.drop small{display:block;color:var(--sub);margin-top:6px}
-.opts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px;font-size:13px;align-items:center}
-.opts label{display:flex;align-items:center;gap:6px}
-.opts select,.opts input[type=number]{font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
-.opts input[type=number]{width:64px}
-.progress{display:none;margin-top:14px}
-.progress.on{display:block}
-.bar{height:10px;background:#e7edf3;border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .2s}
-.ptext{font-size:13px;color:var(--sub);margin-top:6px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
-.kpi{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-.kpi .k{font-size:12px;color:var(--sub)}
-.kpi .v{font-size:22px;font-weight:700;margin-top:2px}
-.kpi.ok{border-left:5px solid var(--green)} .kpi.fix{border-left:5px solid var(--blue)}
-.kpi.warn{border-left:5px solid var(--yellow)} .kpi.bad{border-left:5px solid var(--red)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.tools .sp{flex:1}
+.panel h2{margin:0 0 12px;font-size:16px}
+.panel h3{margin:18px 0 8px;font-size:14px}
+.drop{border:1px dashed var(--blue);border-radius:10px;padding:22px 12px;text-align:center;background:#fbfcfe;cursor:pointer;color:var(--blue)}
+.drop.over{background:#eaf4fc}
+.drop b{font-size:15px}
+.drop small{display:block;color:var(--sub);margin-top:6px;font-size:12px}
+.file-name{font-size:13px;margin-top:8px;word-break:break-all}
+.opts{margin:14px 0 4px;display:grid;gap:10px;font-size:14px}
+.opts select{font-size:15px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
+.opts input[type=number]{width:64px;font-size:15px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-family:inherit}
+.opts label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--sub);line-height:1.6;margin:8px 0 0}
+.print{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:17px;font-weight:bold;cursor:pointer;font-family:inherit}
+.print:disabled{background:#9cc6e6;cursor:default}
+.sub-btn{width:100%;margin-top:10px;padding:11px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;font-family:inherit}
+.sub-btn:disabled{color:#9cc6e6;border-color:#9cc6e6;cursor:default}
+.clear{margin-top:10px;width:100%;padding:8px;border:1px solid var(--line);background:#fff;border-radius:8px;color:var(--sub);font-size:13px;cursor:pointer;font-family:inherit}
+.status{font-size:12px;color:var(--sub);min-height:1em;margin-top:8px}
+.bar{height:8px;background:#e7edf3;border-radius:6px;overflow:hidden;margin-top:12px;display:none}
+.bar.on{display:block}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.empty{padding:40px 10px;text-align:center;color:var(--sub);font-size:14px}
+.summary{font-size:13px;background:#f4f7fa;border-radius:8px;padding:8px 10px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.summary b{font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.list-tools{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}
+.list-wrap{overflow-x:auto;max-height:520px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
 table.list{width:100%;border-collapse:collapse;font-size:13px}
 .list th,.list td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
-.list th{background:#f4f7fa;font-weight:600;white-space:nowrap}
+.list th{background:#f4f7fa;font-weight:600;white-space:nowrap;position:sticky;top:0;z-index:1}
 .list tr.ok td.st{background:var(--ok)} .list tr.fix td.st{background:var(--fix)}
 .list tr.warn td.st{background:var(--warn)} .list tr.bad td.st{background:var(--bad)}
 .list tr.off{opacity:.45}
 .list td.st{white-space:nowrap;font-weight:600;font-size:12px}
-.list .crop{max-height:34px;max-width:260px;border:1px solid var(--line);display:block;background:#fff}
-.list input.jan{font-family:Consolas,monospace;font-size:15px;width:150px;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.list .crop{max-height:30px;max-width:220px;border:1px solid var(--line);display:block;background:#fff}
+.list input.jan{font-family:Consolas,monospace;font-size:15px;width:140px;padding:5px 7px;border:1px solid var(--line);border-radius:7px}
+.list input.jan:focus{outline:2px solid var(--blue);border-color:var(--blue)}
 .list input.jan.badv{border-color:var(--red);background:#fff5f5}
-.list .row-text{color:var(--sub);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list .hint{font-size:11px;color:var(--red);margin-top:2px}
+.list .row-text{color:var(--sub);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .hint{font-size:11px;color:var(--red);margin-top:2px;line-height:1.3}
 .list .cand{font-size:11px;margin-top:2px}
 .list .cand button{font-size:11px;padding:1px 6px;margin-right:4px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer;font-family:Consolas,monospace}
-.mini{font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-family:inherit}
-.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
-.page{border:1px solid var(--line);border-radius:10px;padding:10px;background:#f7f9fb}
-.page .ph{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
-.page .ph b{flex:1}
-.page canvas{width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:block}
-.note{font-size:12px;color:var(--sub);line-height:1.6}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2d3d;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
-.toast.on{opacity:.95}
+.mini{font-size:12px;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;font-family:inherit;color:var(--ink)}
+.mini:hover{background:#f4f7fa}
+.pages{display:grid;gap:16px}
+.pg{margin:0}
+.pg .ph{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin-bottom:4px}
+.pg .ph b{flex:1;color:var(--ink);font-weight:600}
+.pg canvas{width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);display:block}
+.modal{position:fixed;inset:0;background:rgba(20,30,40,.72);display:none;z-index:50;padding:16px;overflow:auto}
+.modal.open{display:block}
+.modal-box{background:#fff;border-radius:12px;max-width:1100px;margin:0 auto;padding:14px 14px 16px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.modal-head h2{margin:0;font-size:17px}
+.modal-head .x{border:0;background:none;font-size:26px;color:var(--sub);cursor:pointer;line-height:1}
+.modal .note{font-size:12px;color:var(--sub);margin:0 0 10px}
+.final-wrap{overflow:auto;border:1px solid var(--line);border-radius:6px;background:#f3f5f8;margin-bottom:12px;max-height:70vh}
+.final-wrap img{display:block;width:100%;height:auto;cursor:zoom-in;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.final-wrap.zoom img{width:260%;max-width:none;cursor:zoom-out}
+.final-page{font-size:12px;color:var(--sub);margin:6px 0 4px}
+.modal-actions{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.modal-actions .print,.modal-actions .sub-btn{margin-top:0}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 22px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90%}
+.toast.on{opacity:1}
 .hidden{display:none!important}
 #printArea{display:none}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
 @media print{
   @page{margin:0}
   body{background:#fff}
-  header,.wrap,.toast{display:none!important}
+  header,.wrap,.toast,.modal{display:none!important}
   #printArea{display:block}
   #printArea img{display:block;width:100%;page-break-after:always;break-after:page}
+  #printArea img:last-of-type{page-break-after:auto;break-after:auto}
 }
 </style>
 </head>
@@ -86,65 +100,75 @@ table.list{width:100%;border-collapse:collapse;font-size:13px}
 <header>
   <div class="head-inner">
     <div>
-      <h1>JANバーコード付け（PDF読み取り）</h1>
-      <p>複合機で取り込んだPDFの表を文字認識し、JAN（13桁）の左にバーコードを付けたPDFを作ります</p>
+      <h1>JANバーコード付け</h1>
+      <p>複合機で取り込んだPDFの表を読み取り、JANの左にバーコードを付けて印刷</p>
     </div>
-    <div class="links">
-      <a class="home" href="https://pirocchi2001.github.io/sagyo-tool/">← 作業ツール</a>
-    </div>
+    <a class="home" href="../">← 作業ツール</a>
   </div>
 </header>
 
 <div class="wrap">
-  <section class="panel">
-    <h2>① PDFを選ぶ</h2>
-    <p class="lead">複合機で読み取ったPDF（300〜400dpi推奨）をここに入れてください。ページの向きがバラバラでも自動で直します。<br>
-      読み取りはこのパソコンの中だけで行い、データはどこにも送信されません。</p>
+  <section class="panel ui">
+    <h2>PDF</h2>
     <div class="drop" id="drop">
-      <b>📄 ここにPDFをドラッグ ／ クリックして選ぶ</b>
-      <small>JPG・PNGの画像も使えます（複数可）</small>
+      <b>＋ PDFを選ぶ</b>
+      <small>ここにドラッグしてもOK（JPG・PNGの画像も可）</small>
       <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
     </div>
+    <div class="file-name" id="fileName"></div>
     <div class="opts">
       <label>読み取り解像度
         <select id="dpi"><option value="300" selected>300dpi（標準）</option><option value="400">400dpi（文字が小さいとき）</option></select></label>
-      <label>不備があった時の再読み取り
+      <label>不備のときの読み直し
         <input type="number" id="retry" min="2" max="10" value="6"> 回まで</label>
-      <label><input type="checkbox" id="dbl" checked> 正しく読めたJANも念のためもう一度確認</label>
-      <label>バーコードの幅 <input type="number" id="bcw" min="20" max="40" value="28"> mm</label>
-      <label>バーコードの高さ
-        <select id="bch"><option value="row" selected>元の行の高さに合わせる</option><option value="text">JANの文字の高さに合わせる</option></select></label>
+      <label><input type="checkbox" id="dbl" checked> 正しく読めたJANも念のため再確認</label>
+      <label>バーコードの高さ 本文の文字の
+        <select id="bch"><option value="1">1倍</option><option value="1.25">1.25倍</option><option value="1.5" selected>1.5倍</option><option value="2">2倍</option><option value="2.5">2.5倍</option><option value="3">3倍</option></select></label>
     </div>
-    <div class="progress" id="prog">
-      <div class="bar"><i id="pbar"></i></div>
-      <div class="ptext" id="ptext">準備中…</div>
-    </div>
+    <p class="hint">・複合機で300〜400dpiで読み取ったPDFを使ってください。ページの向きがバラバラでも自動で直します。<br>
+      ・JANはチェックデジットで確かめ、合わないときは画像の処理を変えて何回か読み直します。<br>
+      ・読み取りはこのパソコンの中だけで行い、データはどこにも送信されません。<br>
+      ・初回は文字認識の準備に30秒ほどかかります。</p>
+    <div class="bar" id="bar"><i id="pbar"></i></div>
+    <div class="status" id="ptext"></div>
+    <button class="print" id="pdfBtn" disabled>PDFを作る（完成イメージを確認）</button>
+    <button class="sub-btn" id="printBtn" disabled>このまま印刷</button>
+    <p class="hint">・白黒レーザープリンター向けに、紙の地色を白にして文字とバーコードをくっきり出します。<br>
+      ・印刷するときは倍率を「実際のサイズ（100%）」にしてください。「用紙に合わせる」だとバーコードが小さくなります。</p>
+    <button class="sub-btn" id="csvBtn" disabled>JAN一覧をCSVで保存</button>
+    <button class="clear" id="clearBtn">読み取り結果をすべて消す</button>
   </section>
 
-  <section class="panel hidden" id="resPanel">
-    <h2>② 読み取り結果の確認</h2>
-    <p class="lead">赤・黄色の行は数字を見比べて直してください。13桁を入力するとその場でチェックデジットを確かめ、バーコードが入ります。JANでない数字は「対象外」にできます。</p>
-    <div class="kpis" id="kpis"></div>
-    <div class="tools">
-      <label class="note"><input type="checkbox" id="onlyIssue"> 要確認の行だけ表示</label>
-      <span class="sp"></span>
-      <button class="btn" id="csvBtn">📊 JAN一覧（CSV）</button>
+  <section class="panel preview">
+    <h2>読み取り結果</h2>
+    <div id="emptyMsg" class="empty">左の「＋ PDFを選ぶ」からPDFを読み込むと、ここに結果が出ます。</div>
+    <div id="resBox" class="hidden">
+      <div class="summary" id="kpis"></div>
+      <div class="list-tools">
+        <label><input type="checkbox" id="onlyIssue"> 確認が必要な行だけ表示</label>
+        <span class="hint" style="margin:0">赤・黄色の行は画像と見比べて直してください</span>
+      </div>
+      <div class="list-wrap"><table class="list" id="list"></table></div>
+      <h3>完成プレビュー</h3>
+      <p class="hint" style="margin:-4px 0 10px">余白を詰めて、JANの左にバーコードを入れた形です。向きが違うページは「↻ 回転して読み直す」を押してください。</p>
+      <div class="pages" id="pages"></div>
     </div>
-    <div style="overflow-x:auto"><table class="list" id="list"></table></div>
   </section>
+</div>
 
-  <section class="panel hidden" id="prevPanel">
-    <h2>③ 完成プレビュー・出力</h2>
-    <p class="lead">余白を詰めて、JANの左にバーコードを入れた完成イメージです。確認できたらPDF出力か印刷をしてください。<br>
-      ページの向きが違うときは「↻ 回転」で読み直せます。</p>
-    <div class="tools">
-      <button class="btn primary" id="pdfBtn">⬇ PDFで保存</button>
-      <button class="btn" id="printBtn">🖨 印刷</button>
-      <span class="sp"></span>
-      <span class="note" id="outNote"></span>
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>完成イメージ</h2>
+      <button class="x" id="modalX" aria-label="閉じる">×</button>
     </div>
-    <div class="pages" id="pages"></div>
-  </section>
+    <p class="note" id="modalNote">A4に合わせた完成イメージです。画像を押すと拡大します。</p>
+    <div class="final-wrap" id="finalWrap"></div>
+    <div class="modal-actions">
+      <button class="print" id="saveBtn">このPDFを保存</button>
+      <button class="sub-btn" id="modalPrintBtn">印刷</button>
+    </div>
+  </div>
 </div>
 <div id="printArea"></div>
 <div class="toast" id="toast"></div>
@@ -228,7 +252,7 @@ async function ensureWorkers(){
 const S = { name:'', srcs:[], pages:[] }; // srcs: 元画像canvas, pages: 解析結果
 let busy=false;
 
-function setP(frac, text){ $('prog').classList.add('on'); if(frac!=null) $('pbar').style.width=(frac*100).toFixed(1)+'%'; if(text) $('ptext').textContent=text; }
+function setP(frac, text){ $('bar').classList.add('on'); if(frac!=null) $('pbar').style.width=(frac*100).toFixed(1)+'%'; if(text) $('ptext').textContent=text; }
 
 /* ================= ファイル読み込み ================= */
 const drop=$('drop');
@@ -263,13 +287,15 @@ async function start(files){
   busy=true;
   try{
     S.name = files[0].name.replace(/\.[^.]+$/,'');
+    $('fileName').textContent = '📄 ' + files.map(f=>f.name).join('、');
+    setButtons(false);
     S.srcs = await loadSources(files);
     if(!S.srcs.length){ toast('PDFまたは画像を選んでください'); return; }
     await ensureWorkers();
     S.pages=[];
     for(let i=0;i<S.srcs.length;i++) S.pages[i]=await analyzePage(i, null);
     setP(1, `完了：${S.srcs.length}ページを読み取りました`);
-    renderAll();
+    renderAll(); setButtons(true);
   }catch(err){ console.error(err); setP(null,'エラー：'+err.message); toast('読み取りに失敗しました：'+err.message, 5000); }
   finally{ busy=false; }
 }
@@ -451,6 +477,7 @@ async function verifyCandidate(c, img, row){
 // 余白を詰め、JAN列の左にバーコード用のすき間を入れる
 function layoutPage(p){
   const img=p.img, ppm=p.pxPerMm;
+  p.mainH = median(p.rows.filter(r=>r.words.length>1).map(r=>r.h)) || median(p.rows.map(r=>r.h)) || ppm*3; // 本文の文字の高さ
   // 内容の範囲（文字のある範囲＋少し）
   const ws=p.words.filter(w=>w.conf>30 && (w.x1-w.x0)>2);
   let x0=Math.min(...ws.map(w=>w.x0)), x1=Math.max(...ws.map(w=>w.x1)), y0=Math.min(...ws.map(w=>w.y0)), y1=Math.max(...ws.map(w=>w.y1));
@@ -471,7 +498,8 @@ function layoutPage(p){
   p.splits.forEach((g,k)=>g.k=k);
   renderPage(p);
 }
-function gapPx(p){ return +$('bcw').value/95*BC_MODULES*p.pxPerMm + p.pxPerMm*2; }
+const BC_W_MM=28; // バーの部分の幅（固定・標準の約85%）
+function gapPx(p){ return BC_W_MM/95*BC_MODULES*p.pxPerMm + p.pxPerMm*2; }
 
 // 白黒レーザー向け：グレースケール化し、紙地の薄いグレーは白に、文字はくっきり黒に
 function toMono(c){
@@ -498,10 +526,9 @@ function renderPage(p){
   for(const j of p.jans){ if(j.off || !j.group) continue;
     let pitch=1e9; for(const y of centers){ const d=Math.abs(y-j.cy); if(d>1) pitch=Math.min(pitch,d); }
     if(pitch===1e9) pitch=j.h*3;
-    // 高さは元データに準じる：行の高さ（行間）いっぱい、またはJANの文字の高さ
-    const textH=j.y1-j.y0;
-    const bh = $('bch').value==='text' ? textH : Math.max(textH, pitch*0.88);
-    const mod=+$('bcw').value/95*p.pxPerMm;
+    // 高さは本文の文字の高さ（ページ内の中央値）×倍率。上下の行には重ならないようにする
+    const bh = Math.max(p.mainH*0.8, Math.min(p.mainH*(+$('bch').value||1.5), pitch*0.92));
+    const mod=BC_W_MM/95*p.pxPerMm;
     const gx = j.group.x - tr.x0 + gap*j.group.k;            // すき間の左端
     const x = gx + (gap - BC_MODULES*mod)/2 + QUIET_L*mod;     // バーの開始位置
     const y = j.cy - tr.y0 - bh/2;
@@ -525,19 +552,16 @@ function allJans(){ return S.pages.flatMap(p=>p.jans.map(j=>({p,j}))); }
 function renderAll(){ renderList(); renderPages(); }
 
 function renderKpis(){
-  const a=allJans().filter(x=>!x.j.off), cnt=s=>a.filter(x=>x.j.status===s).length;
+  const a=allJans().filter(x=>!x.j.off), cnt=s=>a.filter(x=>validJan(x.j.jan) && x.j.status===s).length;
   const bad=a.filter(x=>!validJan(x.j.jan)).length;
-  $('kpis').innerHTML=`
-    <div class="kpi"><div class="k">ページ</div><div class="v">${S.pages.length}</div></div>
-    <div class="kpi"><div class="k">JAN（バーコード）</div><div class="v">${a.length-bad}</div></div>
-    <div class="kpi ok"><div class="k">一発OK</div><div class="v">${cnt('ok')}</div></div>
-    <div class="kpi fix"><div class="k">再読取で修正・手入力</div><div class="v">${cnt('fix')+cnt('man')}</div></div>
-    <div class="kpi warn"><div class="k">念のため確認</div><div class="v">${cnt('warn')}</div></div>
-    <div class="kpi bad"><div class="k">要確認（未入力）</div><div class="v">${bad}</div></div>`;
-  $('outNote').textContent = bad ? `※ 要確認が${bad}件あります（その行はバーコードなしで出力されます）` : '';
+  $('kpis').innerHTML=`<span>${S.pages.length}ページ・JAN <b>${a.length}</b>件</span>
+    <span><i class="dot" style="background:var(--green)"></i>OK ${cnt('ok')}</span>
+    <span><i class="dot" style="background:var(--blue)"></i>修正済 ${cnt('fix')+cnt('man')}</span>
+    <span><i class="dot" style="background:var(--yellow)"></i>念のため確認 ${cnt('warn')}</span>
+    <span><i class="dot" style="background:var(--red)"></i>要確認 <b>${bad}</b></span>`;
 }
 function renderList(){
-  $('resPanel').classList.remove('hidden');
+  $('resBox').classList.remove('hidden'); $('emptyMsg').classList.add('hidden');
   const only=$('onlyIssue').checked, tb=$('list');
   tb.innerHTML='<tr><th>ページ</th><th>状態</th><th>読み取った画像</th><th>JAN（13桁）</th><th>行の内容</th><th></th></tr>';
   for(const {p,j} of allJans()){
@@ -572,10 +596,9 @@ function renderList(){
 $('onlyIssue').onchange=renderList;
 
 function renderPages(){
-  $('prevPanel').classList.remove('hidden');
   const box=$('pages'); box.innerHTML='';
   for(const p of S.pages){
-    const d=document.createElement('div'); d.className='page';
+    const d=document.createElement('div'); d.className='pg';
     d.innerHTML=`<div class="ph"><b>${p.idx+1}ページ</b><span class="note">JAN ${p.jans.filter(j=>!j.off).length}件</span>
       <button class="mini rot">↻ 回転して読み直す</button></div><canvas></canvas>`;
     p.cv=d.querySelector('canvas'); drawPreview(p, p.cv);
@@ -584,7 +607,7 @@ function renderPages(){
   }
 }
 function refreshPage(p){ renderPage(p); if(p.cv) drawPreview(p, p.cv); }
-$('bcw').onchange=$('bch').onchange=()=>{ S.pages.forEach(p=>refreshPage(p)); };
+$('bch').onchange=()=>{ S.pages.forEach(p=>refreshPage(p)); };
 
 async function rotatePage(p){
   if(busy) return; busy=true;
@@ -606,8 +629,16 @@ function checkBeforeOut(){
   if(bad && !confirm(`要確認のJANが${bad}件あります。その行はバーコードなしで出力します。続けますか？`)) return false;
   return true;
 }
-$('pdfBtn').onclick=()=>{
-  if(!checkBeforeOut()) return;
+function setButtons(on){ ['pdfBtn','printBtn','csvBtn'].forEach(id=>$(id).disabled=!on); }
+// A4に合わせた完成ページの画像（rotTo: 印刷の向きに合わせて回す）
+function finalImage(p, landTarget){
+  const L=pageFit(p), c=newCanvas(L.PW*p.pxPerMm, L.PH*p.pxPerMm), g=c.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  const tmp=newCanvas(p.comp.width,p.comp.height); drawPreview(p,tmp,true);
+  g.drawImage(tmp, L.ox*p.pxPerMm, L.oy*p.pxPerMm, L.wmm*L.f*p.pxPerMm, L.hmm*L.f*p.pxPerMm);
+  return (landTarget==null || landTarget===L.land) ? c : transform(c, 1, 0);
+}
+function buildPdf(){
   const { jsPDF }=window.jspdf; let doc=null, minMod=99;
   for(const p of S.pages){
     const L=pageFit(p), k=L.f/p.pxPerMm; // px → mm
@@ -618,24 +649,38 @@ $('pdfBtn').onclick=()=>{
     for(const b of p.codes){ if(!b.ok) continue; minMod=Math.min(minMod, b.mod*k);
       for(const [s,w] of eanBars(b.j.jan)) doc.rect(L.ox+(b.x+s*b.mod)*k, L.oy+b.y*k, w*b.mod*k, b.bh*k, 'F'); }
   }
-  doc.save(`${S.name}_JANバーコード付き.pdf`);
-  toast(minMod<0.24 ? 'PDFを保存しました（縮小されたためバーコードが細めです。読めない時はバーコード幅を広げてください）' : 'PDFを保存しました');
-};
-$('printBtn').onclick=()=>{
+  return {doc, minMod};
+}
+$('pdfBtn').onclick=()=>{
   if(!checkBeforeOut()) return;
+  const w=$('finalWrap'); w.innerHTML=''; w.classList.remove('zoom');
+  S.pages.forEach((p,i)=>{
+    const cap=document.createElement('p'); cap.className='final-page'; cap.textContent=`${i+1} / ${S.pages.length}ページ（A4${pageFit(p).land?'横':'縦'}）`;
+    const im=new Image(); im.src=finalImage(p).toDataURL('image/jpeg',0.85); im.onclick=()=>w.classList.toggle('zoom');
+    w.append(cap, im);
+  });
+  const {minMod}=buildPdf();
+  $('modalNote').textContent = 'A4に合わせた完成イメージです。画像を押すと拡大します。' +
+    (minMod<0.24 ? '　※縮小したためバーコードが細めです。読めないときはお知らせください。' : '');
+  $('modal').classList.add('open');
+};
+$('modalX').onclick=()=>$('modal').classList.remove('open');
+$('modal').onclick=e=>{ if(e.target.id==='modal') $('modal').classList.remove('open'); };
+$('saveBtn').onclick=()=>{ buildPdf().doc.save(`${S.name}_JANバーコード付き.pdf`); toast('PDFを保存しました'); };
+function doPrint(){
   const area=$('printArea'); area.innerHTML='';
-  const st=document.createElement('style'); let land=null;
-  for(const p of S.pages){
-    const L=pageFit(p); if(land===null) land=L.land;
-    // A4の比率の画像を作って印刷（ページごとの縦横はPDF保存の方が確実）
-    const c=newCanvas(L.PW*p.pxPerMm, L.PH*p.pxPerMm); const g=c.getContext('2d');
-    g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
-    const tmp=newCanvas(p.comp.width,p.comp.height); drawPreview(p,tmp,true);
-    g.drawImage(tmp, L.ox*p.pxPerMm, L.oy*p.pxPerMm, L.wmm*L.f*p.pxPerMm, L.hmm*L.f*p.pxPerMm);
-    const im=new Image(); im.src=c.toDataURL('image/jpeg',0.92); area.appendChild(im);
-  }
-  st.textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:0}`; area.appendChild(st);
+  const land=pageFit(S.pages[0]).land;
+  for(const p of S.pages){ const im=new Image(); im.src=finalImage(p, land).toDataURL('image/jpeg',0.92); area.appendChild(im); }
+  const st=document.createElement('style'); st.textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:0}`; area.appendChild(st);
   setTimeout(()=>window.print(), 300);
+}
+$('printBtn').onclick=()=>{ if(checkBeforeOut()) doPrint(); };
+$('modalPrintBtn').onclick=doPrint;
+$('clearBtn').onclick=()=>{
+  if(busy){ toast('読み取り中です'); return; }
+  if(S.pages.length && !confirm('読み取り結果をすべて消しますか？')) return;
+  S.srcs=[]; S.pages=[]; $('fileName').textContent=''; $('ptext').textContent=''; $('bar').classList.remove('on');
+  $('resBox').classList.add('hidden'); $('emptyMsg').classList.remove('hidden'); setButtons(false);
 };
 $('csvBtn').onclick=()=>{
   const rows=[['ページ','JAN','状態','行の内容']];
