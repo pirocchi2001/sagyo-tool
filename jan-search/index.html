@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今月のJANリスト検索</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16222d;--sub:#3f5468;--acc:#0a5da8;--acc2:#e3effa;--line:#c3d0dc}
+*{box-sizing:border-box}
+body{margin:0;font-size:16px;line-height:1.5;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:34px}
+button,a.btn{font-family:inherit;min-height:48px}
+header{background:var(--acc);padding:12px;position:sticky;top:0;z-index:10}
+header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+.searchbox{display:flex;gap:8px;max-width:720px;margin:0 auto}
+.searchwrap{position:relative;flex:1;display:flex;min-width:0}
+.searchbox input{flex:1;width:100%;font-size:19px;padding:12px 64px 12px 12px;border:3px solid #fff;border-radius:12px;min-width:0;min-height:56px;color:var(--ink)}
+#clearBtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:52px;height:52px;min-height:52px;font-size:30px;line-height:1;border:none;border-radius:10px;background:var(--acc2);color:var(--acc);font-weight:700;cursor:pointer}
+#resetBtn{display:none;width:100%;background:#fff;color:var(--acc);border:3px solid var(--acc);border-radius:12px;padding:12px;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.examples{display:flex;gap:5px;flex-wrap:nowrap;max-width:720px;margin:6px auto 0;align-items:center}
+.examples .lab{color:#fff;font-size:15px;font-weight:700}
+.examples button{font-size:clamp(10px,2.8vw,13px);line-height:1.2;min-height:36px;padding:4px 5px;border:1.5px solid #fff;border-radius:999px;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+main{max-width:720px;margin:0 auto;padding:12px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.filter{min-width:0}
+.filter label{display:block;font-size:15px;font-weight:700;color:var(--sub);margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd{position:relative}
+.ddBtn{position:relative;width:100%;height:52px;min-height:52px;font-size:16px;font-family:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;padding:0 40px 0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ddBtn::after{content:"▼";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:14px;pointer-events:none}
+.ddList{position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:min(52vh,380px);overflow-y:auto;background:#fff;border:2px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(22,34,45,.18);z-index:30;padding:4px}
+.ddOpt{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;background:none;border:none;border-radius:8px;font-size:16px;font-family:inherit;color:var(--ink);padding:8px 10px;text-align:left;cursor:pointer}
+.ddOpt .ck{flex:none;width:1.2em;color:var(--acc);font-weight:700}
+.ddOpt.sel{background:var(--acc2);font-weight:700}
+.ddOpt:disabled{color:#9db0bf;cursor:default}
+.controls{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+#count{color:var(--sub);font-size:16px;font-weight:700}
+#aiBtn{display:none;background:#5b34a8;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:16px;font-weight:700;cursor:pointer}
+#aiReason{display:none;background:var(--acc2);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:15px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card .name{font-size:20px;font-weight:700;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.spbr{display:none}
+@media (max-width:480px){
+/* スマホ: 商品名は意味の区切りで改行（JSが .spbr を挿入）。行頭に小書き仮名等が来ないよう strict */
+.spbr{display:inline}
+.card .name,#overlay .oname{line-break:strict;overflow-wrap:anywhere}
+}
+.card .meta{font-size:15px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc{background:var(--acc);border:none;border-radius:10px;padding:8px 12px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;min-height:52px;font-size:17px;font-weight:700;color:#fff}
+details{border-top:1px solid var(--line)}
+details summary{font-size:16px;color:var(--acc);font-weight:700;cursor:pointer;min-height:48px;display:flex;align-items:center}
+details .detail{font-size:15px;color:var(--sub);line-height:1.6;padding-bottom:8px}
+.empty{text-align:center;color:var(--ink);padding:28px 0;font-size:18px}
+.nearLab{font-size:17px;font-weight:700;margin:22px 0 10px;text-align:left}
+#janWarn{display:none;background:#fff4d6;border:2px solid #b97e00;color:#5c3f00;border-radius:10px;padding:12px 14px;font-size:16px;margin-bottom:12px}
+#histWrap{margin-bottom:14px}
+#histHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#histWrap h2{font-size:16px;color:var(--sub);margin:4px 0}
+#histClear{background:#fff;color:var(--acc);border:2px solid var(--acc);border-radius:10px;padding:6px 16px;font-size:15px;font-weight:700;cursor:pointer}
+#overlay{position:fixed;inset:0;height:100dvh;max-height:100dvh;overflow:hidden;background:#fff;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
+#overlay>*{flex:none}
+#oClose{width:min(88vw,480px);min-height:56px;font-size:20px;font-weight:700;padding:12px 26px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;margin-top:14px}
+#overlay .oname{font-size:18px;font-weight:700;line-height:1.35;margin:0 0 8px;max-width:92vw;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#oBc{width:100%;min-height:0;display:flex;justify-content:center;align-items:center}
+#overlay svg{width:88vw;max-width:680px;height:auto;max-height:min(42dvh,calc(100dvh - 240px))}
+#oJan{font-size:clamp(26px,8vw,34px);line-height:1.2;font-weight:700;letter-spacing:3px;font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:8px}
+#overlay .obright{font-size:14px;line-height:1.4;color:var(--sub);margin-top:6px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);color:var(--sub);font-size:12px;line-height:1.4;text-align:center;padding:4px 8px;z-index:10}
+/* ---------- 画面幅ごとの最適化 ---------- */
+/* スマホ（〜480px）: 検索欄・例文・プルダウン・件数を1画面上部に収め、カードは1列 */
+@media (max-width:480px){
+header{padding:10px 10px 8px}
+.searchbox input{font-size:17px;min-height:52px;padding:10px 58px 10px 10px}
+#clearBtn{width:46px;height:46px;min-height:46px;font-size:27px}
+.examples{margin-top:5px}
+main{padding:10px}
+#resetBtn{padding:10px;font-size:17px;margin-bottom:8px}
+.filters{gap:8px;margin-bottom:8px}
+.filter label{font-size:14px;margin-bottom:3px}
+.ddBtn{height:48px;min-height:48px;padding:0 34px 0 8px}
+.controls{margin-bottom:10px}
+#count{font-size:15px}
+.grid{gap:10px}
+.card{padding:12px;gap:7px;border-radius:12px}
+.card .name{font-size:19px}
+.card .meta{font-size:14px}
+.bc{min-height:48px;font-size:16px}
+details summary{min-height:44px;font-size:15px}
+#histWrap{margin-bottom:12px}
+}
+/* タブレット・中間幅（481〜768px）: 2列グリッドで横幅を活用、崩れない幅に制限 */
+@media (min-width:481px) and (max-width:768px){
+.searchbox,.examples{max-width:760px}
+main{max-width:760px;padding:14px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card .name{font-size:18px}
+.card .meta{font-size:14px;white-space:normal}
+}
+/* PC（769px以上）: 店舗PCの横長画面を活かし、結果は2〜3列グリッド */
+@media (min-width:769px){
+header{display:flex;align-items:center;gap:16px;padding:12px max(20px,calc((100% - 1280px)/2 + 20px))}
+.searchbox{flex:1;max-width:720px;margin:0}
+.searchbox input{font-size:18px;min-height:52px}
+#clearBtn{width:46px;height:46px;min-height:46px}
+.examples{margin:0;flex:none}
+.examples button{font-size:13px;min-height:38px;padding:6px 12px}
+main{max-width:1280px;padding:16px 20px}
+#resetBtn{width:auto;padding:10px 28px;font-size:17px}
+.filters{grid-template-columns:minmax(240px,340px) minmax(240px,340px);gap:14px;margin-bottom:10px}
+.ddBtn{height:48px;min-height:48px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{padding:14px}
+.card .name{font-size:18px}
+.card .meta{font-size:14px;white-space:normal}
+.bc{min-height:48px;font-size:16px}
+details summary{min-height:42px}
+/* バーコード全画面: PCモニターでも大きすぎず、余白を確保して読み取りやすく */
+#overlay .oname{font-size:20px;max-width:760px}
+#overlay svg{width:min(72vw,760px);max-height:min(54dvh,calc(100dvh - 250px))}
+#oJan{font-size:36px}
+#oClose{width:min(60vw,420px)}
+}
+@media (hover:hover) and (min-width:769px){
+.card{transition:box-shadow .15s ease,border-color .15s ease}
+.card:hover{border-color:var(--acc);box-shadow:0 4px 16px rgba(10,93,168,.14)}
+.bc:hover,#aiBtn:hover{filter:brightness(1.12)}
+.examples button:hover{background:rgba(255,255,255,.18)}
+.ddBtn:hover{border-color:var(--acc)}
+.ddOpt:hover:not(:disabled){background:var(--acc2)}
+#resetBtn:hover,#histClear:hover{background:var(--acc2)}
+details summary:hover{text-decoration:underline}
+#clearBtn:hover{filter:brightness(.96)}
+}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+<h1>今月のJANリスト検索</h1>
+<div class="searchbox">
+<div class="searchwrap">
+<input id="q" type="search" placeholder="商品名・キャラ・JAN、ひらがなOK" autocomplete="off" aria-label="検索">
+<button id="clearBtn" type="button" aria-label="検索文字を消す">×</button>
+</div>
+</div>
+<div class="examples">
+<button type="button" class="exBtn" data-q="アンパンマン おふろ">例：アンパンマン おふろ</button>
+<button type="button" class="exBtn" data-q="たまごっち カード">例：たまごっち カード</button>
+<button type="button" class="exBtn" data-q="4904810">例：4904810</button>
+</div>
+</header>
+<main>
+<button id="resetBtn" type="button">すべて解除（全541件）</button>
+<div class="filters">
+<div class="filter">
+<label id="charLab">キャラクターから探す</label>
+<div class="dd"><button type="button" class="ddBtn" id="charBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="charLab charBtn"></button><div class="ddList" id="charList" role="listbox" aria-label="キャラクターから探す" style="display:none"></div></div>
+</div>
+<div class="filter">
+<label id="genreLab">ジャンルから探す</label>
+<div class="dd"><button type="button" class="ddBtn" id="genreBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="genreLab genreBtn"></button><div class="ddList" id="genreList" role="listbox" aria-label="ジャンルから探す" style="display:none"></div></div>
+</div>
+</div>
+<div class="controls">
+<span id="count"></span>
+<button id="aiBtn" type="button">AIで候補を絞る</button>
+</div>
+<div id="aiReason"></div>
+<div id="janWarn"></div>
+<div id="histWrap" style="display:none"><div id="histHead"><h2>最近開いた商品</h2><button id="histClear" type="button">履歴を消去</button></div><div class="grid" id="histGrid"></div></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" style="display:none"></div>
+</main>
+<footer>12/25まで掲載・最終更新 2026-12-11 18:34（全541件）</footer>
+<div id="overlay" role="dialog" aria-label="バーコード拡大表示">
+<div class="oname" id="oName"></div>
+<div id="oBc"></div>
+<div id="oJan"></div>
+<div class="obright">読めないときは画面の明るさを上げてください</div>
+<button id="oClose" type="button">× 閉じる（一覧に戻る）</button>
+</div>
+<script>
+"use strict";
+/* Workers AI 補助エンドポイント（後工程でURLを設定。空ならあいまい検索のみで動作）
+仕様: POST {query, candidates:[{jan,name,char,genre}]} -> {order:[jan,...], reason:"..."}
+AI_TOKEN は Authorization: Bearer で送る。エラー・5秒タイムアウト時は黙ってあいまい検索結果を表示。 */
+const AI_ENDPOINT = "https://ai-renkei-hub.nengajo-sim.workers.dev/jan-judge";
+const AI_TOKEN = "331bf76c1105f9154553b40ef6482b3f730c1efae376ca22"; /* 公開ページに入るので、無料枠の保護用でしかない */
+let DATA = []; /* data.json から読み込む(水・金の更新はdata.jsonの差し替えだけ) */
+
+/* ---------- 文字正規化（かな/カナ/全半角ゆらぎ吸収） ---------- */
+function norm(s){
+if(!s) return "";
+s = s.normalize("NFKC").toLowerCase();
+s = s.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+s = s.replace(/[ぁぃぅぇぉっゃゅょゎ]/g, c => "あいうえおつやゆよわ"["ぁぃぅぇぉっゃゅょゎ".indexOf(c)]);
+s = s.replace(/[ー〜~・･\s　\-‐‑‒–—―_\/\\()（）\[\]「」『』＜＞<>.,、。!！?？:：;；'"’”★☆♪]/g, "");
+return s;
+}
+
+/* ---------- あいまい検索スコア ---------- */
+function editDist(a, b){
+if(Math.abs(a.length - b.length) > 3) return 99;
+const dp = Array.from({length: a.length + 1}, (_, i) => [i,...Array(b.length).fill(0)]);
+for(let j = 0; j <= b.length; j++) dp[0][j] = j;
+for(let i = 1; i <= a.length; i++)
+for(let j = 1; j <= b.length; j++)
+dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + (a[i-1] === b[j-1]? 0: 1));
+return dp[a.length][b.length];
+}
+function tokenScore(tok, it){
+if(it.jan === tok) return 1000;
+if(/^\d{4,}$/.test(tok) && it.jan.startsWith(tok)) return 600;
+if(/^\d{4,}$/.test(tok) && it.jan.includes(tok)) return 500;
+if(it._name.startsWith(tok)) return 120;
+if(it._name.includes(tok)) return 100;
+if(it._n.includes(tok)) return 80;
+let pos = 0, hit = 0;
+for(const c of tok){ const i = it._n.indexOf(c, pos); if(i >= 0){ hit++; pos = i + 1;}}
+if(hit === tok.length && tok.length >= 2) return 40 + tok.length;
+if(tok.length >= 3){
+const nm = it._name;
+for(let i = 0; i + tok.length <= nm.length; i++){
+if(editDist(tok, nm.substr(i, tok.length)) <= (tok.length >= 5? 2: 1)) return 30;
+}
+if(hit >= tok.length - 1) return 20;
+}
+return 0;
+}
+function search(q){
+const toks = q.trim().split(/[\s　]+/).map(norm).filter(Boolean);
+if(!toks.length) return DATA.map(it => ({it, s: 0}));
+const out = [];
+for(const it of DATA){
+let s = 0, ok = true;
+for(const t of toks){ const ts = tokenScore(t, it); if(ts === 0){ ok = false; break;} s += ts;}
+if(ok) out.push({it, s});
+}
+out.sort((a, b) => b.s - a.s || a.it.name.length - b.it.name.length);
+return out;
+}
+/* 0件時の近い候補: 一部の言葉だけでも合うものをスコア順に */
+function nearCandidates(q, limit){
+const toks = q.trim().split(/[\s　]+/).map(norm).filter(Boolean);
+if(!toks.length) return [];
+const out = [];
+for(const it of DATA){
+let s = 0;
+for(const t of toks) s += tokenScore(t, it);
+if(s > 0) out.push({it, s});
+}
+out.sort((a, b) => b.s - a.s || a.it.name.length - b.it.name.length);
+return out.slice(0, limit || 3);
+}
+
+/* ---------- EAN-13 バーコード SVG ---------- */
+const L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+const G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+const R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+const PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+function barcodeSVG(jan, h){
+if(!/^\d{13}$/.test(jan)) return "";
+const d = jan.split("").map(Number);
+let bits = "101";
+const par = PARITY[d[0]];
+for(let i = 1; i <= 6; i++) bits += (par[i-1] === "L"? L: G)[d[i]];
+bits += "01010";
+for(let i = 7; i <= 12; i++) bits += R[d[i]];
+bits += "101";
+const w = bits.length, quiet = 8;
+let rects = "", x = quiet;
+for(let i = 0; i < w; i++){
+if(bits[i] === "1"){
+const guard = i < 3 || (i >= 45 && i < 50) || i >= w - 3;
+rects += `<rect x="${x}" y="0" width="1" height="${guard? h: h - 8}"/>`;
+}
+x++;
+}
+return `<svg viewBox="0 0 ${w + quiet * 2} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="バーコード"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+let selChar = "", selGenre = "";
+const esc = s => (s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- 商品名の改行（スマホのみ・意味の区切り優先） ----------
+2行表示のまま、改行位置を記号の後・文字種の切れ目から選んで <br class="spbr"> を入れる。
+英数字の連続（型番等）は途中で切らない。PC幅では改行を入れず従来表示。 */
+function charClass(c){
+if(/[A-Za-z0-9]/.test(c)) return "a";
+if(/[ぁ-ん]/.test(c)) return "h";
+if(/[ァ-ヶー]/.test(c)) return "k";
+if(/[一-龠々]/.test(c)) return "j";
+if(/\s/.test(c)) return "s";
+return "y";
+}
+function charWidth(c){ return /[\x00-\x7f]/.test(c)? 11: 20; } /* 20pxフォントでの概算幅 */
+function nameHTML(name){
+const vw = window.innerWidth || 9999;
+if(vw > 480 || !name) return esc(name);
+const cap = (Math.min(vw, 720) - 54) * 0.94; /* カード内側の幅（余白・安全マージン込み） */
+const widths = [...name].map(charWidth);
+const total = widths.reduce((a, b) => a + b, 0);
+if(total <= cap) return esc(name); /* 1行に収まる */
+const target = Math.min(cap, total / 2); /* 2行に収まる場合は均等寄り、溢れる場合は1行目を満たす */
+const noHead = "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー）)］]｝}」』】、。・！？♪★〜…＆&＋+";
+const noTail = "（(［[｛{「『【";
+let best = -1, bestScore = Infinity, line1 = 0;
+for(let i = 1; i < name.length; i++){
+line1 += widths[i - 1];
+const prev = name[i - 1], next = name[i];
+if(noHead.includes(next) || noTail.includes(prev)) continue;
+const pc = charClass(prev), nc = charClass(next);
+if(pc === "a" && nc === "a") continue; /* 英数字の連続は切らない */
+let score = Math.abs(line1 - target) * 0.8;
+if("！？♪★・、〜＆&）」』】".includes(prev)) score -= 30; /* 記号の後は最優先 */
+else if(pc === "s" || nc === "s") score -= 20;
+else if(pc !== nc) score -= 12; /* カタカナ語・漢字語等の切れ目 */
+else score += 90; /* 同じ文字種の途中（単語の途中）は最後の手段 */
+if(nc === "h" && pc !== "h" && "とはがをにのへも".includes(next)) score += 70; /* 助詞を行頭に置かない */
+if("hkj".includes(nc) && (i + 1 >= name.length || charClass(name[i + 1]) !== nc)) score += 70; /* 2行目が1文字＋記号等で始まる孤立を避ける */
+const line2 = total - line1;
+if(line1 > cap) score += (line1 - cap) * 8; /* 1行目が溢れると再改行してしまう */
+if(line1 < cap * 0.45) score += 60; /* 1行目が極端に短い */
+if(line2 < 45 && total <= cap * 2) score += 200; /* 2行目に数文字だけ残る孤立を避ける */
+if(score < bestScore){ bestScore = score; best = i;}
+}
+if(best < 0) return esc(name);
+return esc(name.slice(0, best)) + '<br class="spbr">' + esc(name.slice(best));
+}
+
+/* プルダウンは標準selectを使わずボタン＋リストで自前実装。
+Macのプレビュー画面など、埋め込み表示では標準selectのメニューが開かない環境があるため */
+function setupDropdown(btnId, listId, options, current, onPick){
+const btn = $(btnId), list = $(listId);
+const cur = options.find(o => o.value === current) || options[0];
+btn.textContent = cur? cur.label: "";
+list.innerHTML = options.map(o =>
+`<button type="button" class="ddOpt${o.value === current? " sel": ""}" role="option" aria-selected="${o.value === current}" data-value="${esc(o.value)}"${o.disabled? " disabled": ""}><span class="ck">${o.value === current? "✓": ""}</span><span>${esc(o.label)}</span></button>`).join("");
+list.querySelectorAll(".ddOpt").forEach(el => {
+el.onclick = e => {
+e.stopPropagation();
+closeDropdowns();
+onPick(el.dataset.value);
+};
+});
+btn.onclick = e => {
+e.stopPropagation();
+const open = list.style.display === "block";
+closeDropdowns();
+if(!open){
+list.style.display = "block";
+btn.setAttribute("aria-expanded", "true");
+const sel = list.querySelector(".ddOpt.sel");
+if(sel) sel.scrollIntoView({block: "nearest"});
+}
+};
+}
+function closeDropdowns(){
+["charList", "genreList"].forEach(id => { $(id).style.display = "none";});
+["charBtn", "genreBtn"].forEach(id => { $(id).setAttribute("aria-expanded", "false");});
+}
+document.addEventListener("click", closeDropdowns);
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeDropdowns();});
+function buildCharSelect(){
+const counts = {};
+DATA.forEach(it => { counts[it.char] = (counts[it.char] || 0) + 1;}); /* char値から自動生成（新キャラ追加で選択肢も自動追加） */
+const chars = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+const options = [{value: "", label: `すべて（${DATA.length}件）`}]
+.concat(chars.map(c => ({value: c, label: `${c}（${counts[c]}件）`})));
+setupDropdown("charBtn", "charList", options, selChar, v => {
+selChar = v;
+buildCharSelect(); buildGenreSelect(); render();
+});
+}
+function buildGenreSelect(){
+/* キャラ選択時は該当ジャンルを先に、該当なしは選択不可（0件） */
+const total = {}, within = {};
+DATA.forEach(it => { total[it.genre] = (total[it.genre] || 0) + 1;
+if(!selChar || it.char === selChar) within[it.genre] = (within[it.genre] || 0) + 1;});
+if(selGenre && !within[selGenre]) selGenre = "";
+const genres = Object.keys(total).sort((a, b) =>
+((within[b] || 0) > 0) - ((within[a] || 0) > 0) ||
+(within[b] || 0) - (within[a] || 0) || total[b] - total[a]);
+const allCount = selChar? DATA.filter(it => it.char === selChar).length: DATA.length;
+const options = [{value: "", label: `すべて（${allCount}件）`}]
+.concat(genres.map(g => ({value: g, label: `${g}（${within[g] || 0}件）`, disabled: !within[g]})));
+setupDropdown("genreBtn", "genreList", options, selGenre, v => {
+selGenre = v;
+buildGenreSelect(); render();
+});
+}
+function cardHTML(it){
+const meta = [it.maker, it.price, it.release? "発売 " + it.release: "", it.src].filter(Boolean).map(esc).join(" ／ ");
+const detail = [it.char, it.genre, it.note].filter(Boolean).map(esc).join(" ／ ");
+return `<div class="card">
+<div class="name">${nameHTML(it.name)}</div>
+${meta? `<div class="meta">${meta}</div>`: ""}
+<button class="bc" type="button" data-jan="${it.jan}" aria-label="レジ用バーコードを表示">レジ用バーコードを表示</button>
+<details><summary>詳細</summary><div class="detail">${detail}</div></details>
+</div>`;
+}
+function bindCards(root){
+root.querySelectorAll(".bc").forEach(el => el.onclick = () => openOverlay(el.dataset.jan));
+}
+
+/* ---------- JANチェックデジット検証 ---------- */
+function janCheckDigitOk(jan){
+if(!/^\d{13}$/.test(jan)) return false;
+const d = jan.split("").map(Number);
+let sum = 0;
+for(let i = 0; i < 12; i++) sum += d[i] * (i % 2 === 0? 1: 3);
+return (10 - sum % 10) % 10 === d[12];
+}
+function janQueryOf(q){
+const t = q.normalize("NFKC").replace(/[\s\-]/g, "");
+return /^\d{13}$/.test(t)? t: null;
+}
+let lastResults = [];
+function render(){
+if(!DATA.length) return;
+const q = $("q").value;
+let res = search(q).filter(({it}) => (!selChar || it.char === selChar) && (!selGenre || it.genre === selGenre));
+lastResults = res;
+const show = res.slice(0, 120);
+$("grid").innerHTML = show.map(({it}) => cardHTML(it)).join("");
+bindCards($("grid"));
+$("count").textContent = `該当：${res.length}件 / 全${DATA.length}件` + (res.length > show.length? `（上位${show.length}件を表示）`: "");
+$("resetBtn").style.display = (selChar || selGenre)? "block": "none";
+saveState();
+$("aiReason").style.display = "none";
+const janQ = janQueryOf(q);
+const warn = $("janWarn");
+if(janQ && !janCheckDigitOk(janQ)){
+warn.textContent = "番号を1つ打ち間違えているかも。JANの数字をもう一度見てみてください。";
+warn.style.display = "block";
+} else {
+warn.style.display = "none";
+}
+const empty = $("empty");
+if(res.length){
+empty.style.display = "none";
+} else {
+const qt = q.trim();
+const near = nearCandidates(qt, 3);
+empty.innerHTML = `<div>見つかりませんでした。</div>` +
+(near.length? `<div class="nearLab">近い候補はこちらです</div><div class="grid">` +
+near.map(({it}) => cardHTML(it)).join("") + `</div>`: "");
+empty.style.display = "block";
+bindCards(empty);
+}
+$("aiBtn").style.display = (AI_ENDPOINT && q.trim() && res.length > 1)? "inline-block": "none";
+renderHistory(q);
+}
+/* ---------- 履歴 ---------- */
+const HIST_KEY = "jan-search-history-v1";
+function getHist(){ try { return JSON.parse(localStorage.getItem(HIST_KEY)) || [];} catch(e){ return [];}}
+function pushHist(jan){
+const h = [jan,...getHist().filter(j => j!== jan)].slice(0, 12);
+try { localStorage.setItem(HIST_KEY, JSON.stringify(h));} catch(e){}
+}
+function renderHistory(q){
+const items = getHist().map(j => DATA.find(it => it.jan === j)).filter(Boolean);
+const show =!q.trim() &&!selChar &&!selGenre && items.length > 0;
+$("histWrap").style.display = show? "block": "none";
+if(show){ $("histGrid").innerHTML = items.map(cardHTML).join(""); bindCards($("histGrid"));}
+}
+$("histClear").onclick = () => { /* 店舗PC共用のため履歴を消せるように */
+try { localStorage.removeItem(HIST_KEY);} catch(e){}
+renderHistory($("q").value);
+};
+/* ---------- 全画面バーコード ---------- */
+let wakeLock = null;
+async function requestWakeLock(){
+try { if("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");} catch(e){}
+}
+function releaseWakeLock(){
+try { if(wakeLock) wakeLock.release();} catch(e){}
+wakeLock = null;
+}
+document.addEventListener("visibilitychange", () => {
+if(document.visibilityState === "visible" && $("overlay").style.display === "flex") requestWakeLock();
+});
+let overlayOpen = false;
+function openOverlay(jan){
+const it = DATA.find(x => x.jan === jan);
+if(!it) return;
+pushHist(jan);
+$("oName").innerHTML = nameHTML(it.name);
+$("oBc").innerHTML = barcodeSVG(jan, 90);
+$("oJan").textContent = jan;
+$("overlay").style.display = "flex";
+overlayOpen = true;
+try { history.pushState({janOverlay: true}, "");} catch(e){} /* 端末の戻る操作で閉じられるように */
+requestWakeLock();
+}
+function hideOverlay(){
+overlayOpen = false;
+$("overlay").style.display = "none";
+releaseWakeLock();
+render();
+}
+function closeOverlay(){
+if(!overlayOpen) return;
+hideOverlay();
+try { history.back();} catch(e){} /* 開いたときに積んだ履歴を戻す（popstate側はoverlayOpenで二重実行を防ぐ） */
+}
+/* 閉じるのは「× 閉じる」ボタンと端末の戻る操作だけ。バーコードや背景をタップしても閉じない
+（レジで画面に触れた瞬間に閉じて探し直しになる事故を防ぐため） */
+$("oClose").onclick = closeOverlay;
+window.addEventListener("popstate", () => { if(overlayOpen) hideOverlay();});
+/* ---------- AI補助（エンドポイント設定時のみ） ---------- */
+$("aiBtn").onclick = async () => {
+if(!AI_ENDPOINT) return;
+$("aiBtn").disabled = true; $("aiBtn").textContent = "AI判定中…";
+try {
+const cands = lastResults.slice(0, 30).map(({it}) => ({jan: it.jan, name: it.name, char: it.char, genre: it.genre}));
+const headers = {"Content-Type": "application/json"};
+if(AI_TOKEN) headers["Authorization"] = "Bearer " + AI_TOKEN;
+const ctrl = new AbortController();
+const to = setTimeout(() => ctrl.abort(), 5000);
+const r = await fetch(AI_ENDPOINT, {method: "POST", headers, signal: ctrl.signal,
+body: JSON.stringify({query: $("q").value, candidates: cands})});
+clearTimeout(to);
+if(!r.ok) throw new Error("ai http " + r.status);
+const j = await r.json();
+if(Array.isArray(j.order) && j.order.length){
+const rank = new Map(j.order.map((jan, i) => [jan, i]));
+lastResults.sort((a, b) => (rank.get(a.it.jan)?? 999) - (rank.get(b.it.jan)?? 999));
+$("grid").innerHTML = lastResults.slice(0, 120).map(({it}) => cardHTML(it)).join("");
+bindCards($("grid"));
+if(j.reason){ $("aiReason").textContent = j.reason; $("aiReason").style.display = "block";}
+}
+} catch(e) { /* エラー・タイムアウト時は黙ってあいまい検索結果のまま */ }
+$("aiBtn").disabled = false; $("aiBtn").textContent = "AIで候補を絞る";
+};
+/* ---------- 検索条件の自動保存（sessionStorage） ---------- */
+const STATE_KEY = "jan-search-state-v1";
+function saveState(){
+try { sessionStorage.setItem(STATE_KEY, JSON.stringify(
+{q: $("q").value, selChar, selGenre}));} catch(e){}
+}
+function restoreState(){
+try {
+const st = JSON.parse(sessionStorage.getItem(STATE_KEY));
+if(!st) return;
+if(typeof st.q === "string") $("q").value = st.q;
+if(DATA.some(it => it.char === st.selChar)) selChar = st.selChar;
+if(DATA.some(it => it.genre === st.selGenre)) selGenre = st.selGenre;
+} catch(e){}
+}
+/* ---------- 初期化 ---------- */
+function bindExamples(root){
+(root || document).querySelectorAll(".exBtn").forEach(b => b.onclick = () => {
+$("q").value = b.dataset.q; render(); window.scrollTo({top: 0, behavior: "smooth"});
+});
+}
+let timer = null;
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(render, 120);});
+$("clearBtn").onclick = () => { $("q").value = ""; render(); $("q").focus();};
+$("resetBtn").onclick = () => {
+$("q").value = ""; selChar = ""; selGenre = "";
+buildCharSelect(); buildGenreSelect(); render(); window.scrollTo({top: 0, behavior: "smooth"});
+};
+bindExamples(document);
+fetch("data.json", {cache: "no-cache"})
+.then(r => { if(!r.ok) throw new Error("data " + r.status); return r.json(); })
+.then(j => {
+DATA = j.items;
+DATA.forEach(it => { it.char = it.char || "ノンキャラ"; it._n = norm(it.name + " " + it.maker + " " + it.char + " " + it.genre + " " + (it.src || "") + " " + (it.note || "")); it._name = norm(it.name);});
+$("resetBtn").textContent = `すべて解除（全${DATA.length}件）`;
+const foot = document.querySelector("footer");
+foot.textContent = foot.textContent.replace(/全\d+件/, `全${DATA.length}件`);
+restoreState();
+buildCharSelect(); buildGenreSelect(); render();
+})
+.catch(() => {
+$("empty").textContent = "商品データを読み込めませんでした。通信を確認して、ページを開き直してください。";
+$("empty").style.display = "block";
+});
+/* 画面幅が大きく変わったら商品名の改行位置を選び直す（スマホ⇔PC・回転） */
+let lastVw = window.innerWidth, resizeTimer = null;
+window.addEventListener("resize", () => {
+clearTimeout(resizeTimer);
+resizeTimer = setTimeout(() => {
+if(Math.abs(window.innerWidth - lastVw) > 40){ lastVw = window.innerWidth; render();}
+}, 200);
+});
+</script>
+</body>
+</html>
