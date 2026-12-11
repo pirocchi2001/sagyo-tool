@@ -100,7 +100,7 @@ const STORAGE_KEY = 'gyomuLauncherSettings_v2';
 
 // 最初の状態（初期設定）
 const DEFAULT_ITEMS = [
-  {icon:'🔎', name:'商品検索', desc:'商品を探してJANコードを表示します（クリスマス用）',
+  {icon:'🎁', name:'商品検索', desc:'商品を探してJANコードを表示します（クリスマス用）',
    path:'https://pirocchi2001.github.io/sagyo-tool/jan-search/'},
   {icon:'🎫', name:'ライブポケットQR確認', desc:'ライブポケット用QRコード読み取り確認',
    path:'https://pirocchi2001.github.io/livepocket-qr-checker/'},
@@ -150,6 +150,7 @@ const RENAMED_ITEMS = {
 
 // アイコンを変えたツール（URL → 古いアイコンの一覧）。保存済みの設定のアイコンも新しいものに更新する
 const ICON_UPDATES = {
+  'https://pirocchi2001.github.io/sagyo-tool/jan-search/': ['🔎'],
   'https://pirocchi2001.github.io/numbertag/': ['🔢']
 };
 // 「TAG:12」は赤い丸に数字の番号札アイコン。画面の文字では 🔴 にする
@@ -189,9 +190,11 @@ function loadItems(){
       DEFAULT_ITEMS.forEach(d=>{
         const hit = saved.find(x=>x.path===d.path);
         if(!hit) saved.push({...d});
-        else if((RENAMED_ITEMS[d.path]||[]).includes(hit.name)){ hit.name=d.name; hit.desc=d.desc; }
-        else if((ICON_UPDATES[d.path]||[]).includes(hit.icon)) hit.icon=d.icon;
-        else if(d.mpath && hit.mpath===undefined){ hit.mpath=d.mpath; hit.mdesc=d.mdesc; }
+        else {
+          if((RENAMED_ITEMS[d.path]||[]).includes(hit.name)){ hit.name=d.name; hit.desc=d.desc; }
+          if((ICON_UPDATES[d.path]||[]).includes(hit.icon)) hit.icon=d.icon;
+          if(d.mpath && hit.mpath===undefined){ hit.mpath=d.mpath; hit.mdesc=d.mdesc; }
+        }
       });
       moveJanToTopOnce(saved);
       return saved;
