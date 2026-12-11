@@ -100,7 +100,7 @@ const STORAGE_KEY = 'gyomuLauncherSettings_v2';
 
 // 最初の状態（初期設定）
 const DEFAULT_ITEMS = [
-  {icon:'🔎', name:'JAN検索', desc:'今月のJANリストから商品を探してレジ用バーコードを表示（12/25まで）',
+  {icon:'🔎', name:'商品検索', desc:'商品を探してJANコードを表示します（クリスマス用）',
    path:'https://pirocchi2001.github.io/sagyo-tool/jan-search/'},
   {icon:'🎫', name:'ライブポケットQR確認', desc:'ライブポケット用QRコード読み取り確認',
    path:'https://pirocchi2001.github.io/livepocket-qr-checker/'},
@@ -143,6 +143,7 @@ const DEFAULT_ITEMS = [
 
 // 名前を変えたツール（URL → 古い名前の一覧）。保存済みの設定の名前・説明も新しいものに更新する
 const RENAMED_ITEMS = {
+  'https://pirocchi2001.github.io/sagyo-tool/jan-search/': ['JAN検索'],
   'https://pirocchi2001.github.io/screenshot-ocr/': ['スクショ表OCR', '画像→Excel変換'],
   'https://hiroshinomac-mini.tail387218.ts.net/upscale/': ['高画質化ツール']
 };
