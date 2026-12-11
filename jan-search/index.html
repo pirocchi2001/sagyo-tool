@@ -570,7 +570,7 @@ DATA = j.items;
 DATA.forEach(it => { it.char = it.char || "ノンキャラ"; it._n = norm(it.name + " " + it.maker + " " + it.char + " " + it.genre + " " + (it.src || "") + " " + (it.note || "")); it._name = norm(it.name);});
 $("resetBtn").textContent = `すべて解除（全${DATA.length}件）`;
 const foot = document.querySelector("footer");
-foot.textContent = foot.textContent.replace(/全\d+件/, `全${DATA.length}件`);
+foot.textContent = `12/25まで掲載・最終更新 ${j.generated}（全${DATA.length}件）`;
 restoreState();
 buildCharSelect(); buildGenreSelect(); render();
 })
