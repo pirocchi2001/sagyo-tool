@@ -100,6 +100,8 @@ const STORAGE_KEY = 'gyomuLauncherSettings_v2';
 
 // 最初の状態（初期設定）
 const DEFAULT_ITEMS = [
+  {icon:'🔎', name:'JAN検索', desc:'今月のJANリストから商品を探してレジ用バーコードを表示（12/25まで）',
+   path:'https://pirocchi2001.github.io/sagyo-tool/jan-search/'},
   {icon:'🎫', name:'ライブポケットQR確認', desc:'ライブポケット用QRコード読み取り確認',
    path:'https://pirocchi2001.github.io/livepocket-qr-checker/'},
   {icon:'🎍', name:'年賀状価格計算', desc:'マイプリント年賀状価格計算',
@@ -135,8 +137,6 @@ const DEFAULT_ITEMS = [
    path:'https://pirocchi2001.github.io/sagyo-tool/ryogaeki/'},
   {icon:'📑', name:'JANバーコード付け', desc:'複合機で取り込んだPDFの表を読み取り、JANの左にバーコードを付けて印刷・PDF保存',
    path:'https://pirocchi2001.github.io/sagyo-tool/jan-ocr/'},
-  {icon:'🔎', name:'JAN検索', desc:'今月のJANリストから商品を探してレジ用バーコードを表示（12/25まで）',
-   path:'https://pirocchi2001.github.io/sagyo-tool/jan-search/'},
   {icon:'🛰️', name:'スクリーンセイバー', desc:'鴨居 CYBER NETWORK COMMAND 画面',
    path:'https://pirocchi2001.github.io/sagyo-tool/network-command/'}
 ]
@@ -160,6 +160,20 @@ const MOVED_URLS = {
   'https://hiroshinomac-mini.tail387218.ts.net:8443/': 'https://hiroshinomac-mini.tail387218.ts.net/upscale/'
 };
 
+// JAN検索を一番上にする（端末ごとに一回だけ。その後の並べ替えはそのまま）
+const JAN_URL = 'https://pirocchi2001.github.io/sagyo-tool/jan-search/';
+function moveJanToTopOnce(list){
+  try{
+    if(localStorage.getItem('sagyoJanTop')) return;
+    const i = list.findIndex(x=>x.path===JAN_URL);
+    if(i>0){
+      list.unshift(...list.splice(i,1));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+    localStorage.setItem('sagyoJanTop','1');
+  }catch(e){}
+}
+
 // 保存された設定を読み込む（なければ初期設定）
 function loadItems(){
   try{
@@ -178,10 +192,13 @@ function loadItems(){
         else if((ICON_UPDATES[d.path]||[]).includes(hit.icon)) hit.icon=d.icon;
         else if(d.mpath && hit.mpath===undefined){ hit.mpath=d.mpath; hit.mdesc=d.mdesc; }
       });
+      moveJanToTopOnce(saved);
       return saved;
     }
   }catch(e){}
-  return DEFAULT_ITEMS.map(x=>({...x}));
+  const list = DEFAULT_ITEMS.map(x=>({...x}));
+  try{ localStorage.setItem('sagyoJanTop','1'); }catch(e){}
+  return list;
 }
 
 function saveItems(){
