@@ -131,6 +131,10 @@ details summary:hover{text-decoration:underline}
 #clearBtn:hover{filter:brightness(.96)}
 }
 :focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+/* スマホではレジ用バーコードをあまり使わないので小さくする */
+@media (max-width:480px){
+.bc{width:auto;align-self:flex-end;min-height:36px;padding:4px 14px;font-size:13px;background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:999px}
+}
 </style>
 </head>
 <body>
